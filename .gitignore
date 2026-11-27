@@ -20,3 +20,5 @@ node_modules/
 # 운영체제
 .DS_Store
 Thumbs.db
+
+application-local.properties
