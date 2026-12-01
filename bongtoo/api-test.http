@@ -1,0 +1,14 @@
+### 태블릿 접수 (1번대)
+POST http://localhost:8080/api/kiosk/guests
+Content-Type: application/json
+
+{
+  "eventId": 1,
+  "sideId": 1,
+  "name": "오하객",
+  "relation": "친척",
+  "affiliation": "외가",
+  "amount": 100000,
+  "payMethod": "CASH",
+  "mealCount": 2
+}
