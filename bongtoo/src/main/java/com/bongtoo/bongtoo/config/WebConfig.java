@@ -1,0 +1,22 @@
+package com.bongtoo.bongtoo.config;
+
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+@Configuration
+public class WebConfig implements WebMvcConfigurer {
+
+    // 프론트 화면(다른 포트)에서 우리 API를 부를 수 있게 허락
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/api/**")                       // 우리 API 주소 전부
+                .allowedOriginPatterns(
+                        "http://localhost:*",                // 개발 중: 내 PC의 아무 포트
+                        "http://127.0.0.1:*")                // (Live Server 5500 등)
+                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                .allowedHeaders("*")
+                .allowCredentials(true);                     // 로그인(세션) 붙일 때 필요
+        // TODO: AWS에 배포하면 실제 도메인(예: https://bongtoo.xxx.com)도 추가
+    }
+}
