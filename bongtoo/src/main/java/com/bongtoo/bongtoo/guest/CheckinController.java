@@ -7,12 +7,15 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.bind.annotation.GetMapping;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 
 @RestController
 public class CheckinController {
@@ -23,23 +26,33 @@ public class CheckinController {
         this.jdbc = jdbc;
     }
 
+    // ==================== 요청값 (입력 검사 규칙 포함) ====================
+
     // 하객 휴대폰(QR 웹)에서 보내는 입력값
     public record QrGuestRequest(
-            long sideId,
-            String name,
-            String relation,
-            String affiliation,
-            String phone,       // 선택 (없으면 null)
-            int amount,
-            String payMethod,   // CASH 또는 TRANSFER
-            int mealCount
+            @Positive(message = "측을 선택해 주세요") long sideId,
+            @NotBlank(message = "이름을 입력해 주세요")
+            @Size(max = 50, message = "이름은 50자 이내로 입력해 주세요") String name,
+            @NotBlank(message = "관계를 선택해 주세요")
+            @Pattern(regexp = "친척|지인|직장|기타", message = "관계는 친척·지인·직장·기타 중 하나입니다") String relation,
+            @NotBlank(message = "소속을 입력해 주세요")
+            @Size(max = 50, message = "소속은 50자 이내로 입력해 주세요") String affiliation,
+            // 연락처는 선택: 비우거나 안 보내면 통과, 적었으면 숫자 10~11자리만
+            @Pattern(regexp = "^$|^\\d{10,11}$", message = "연락처는 숫자 10~11자리로 입력해 주세요") String phone,
+            @Positive(message = "금액은 0원보다 커야 합니다") int amount,
+            @NotBlank(message = "전달 방식을 선택해 주세요")
+            @Pattern(regexp = "CASH|TRANSFER", message = "전달 방식은 CASH 또는 TRANSFER입니다") String payMethod,
+            @Min(value = 0, message = "식사 인원은 0명 이상입니다")
+            @Max(value = 20, message = "식사 인원은 20명까지입니다") int mealCount
     ) {}
+
+    // ==================== 10단계: QR 웹 접수 ====================
 
     // QR 웹 접수 → 5001번부터 번호 매기고 저장, 휴대폰에서 바로 완료
     @PostMapping("/api/checkin/events/{checkinCode}/guests")
     @Transactional
     public Map<String, Object> create(@PathVariable String checkinCode,
-                                      @RequestBody QrGuestRequest req) {
+                                      @Valid @RequestBody QrGuestRequest req) {
 
         // ① QR 코드로 행사 찾고 잠그기 (접수 중 + QR 접수 허용인 행사만)
         List<Map<String, Object>> rows = jdbc.queryForList("""
@@ -57,8 +70,8 @@ public class CheckinController {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "지금은 접수 기간이 아닙니다");
         }
         Map<String, Object> event = rows.get(0);
-        long eventId  = ((Number) event.get("event_id")).longValue();
-        int receiptNo = ((Number) event.get("next_no")).intValue();
+        long eventId   = ((Number) event.get("event_id")).longValue();
+        int receiptNo  = ((Number) event.get("next_no")).intValue();
         boolean mealOn = ((Number) event.get("meal_on")).intValue() == 1;
 
         // 식권을 안 쓰는 행사(장례식 등)면 식사 인원은 0으로 저장
@@ -84,7 +97,10 @@ public class CheckinController {
                 "viewToken", viewToken,
                 "mealCount", mealCount));
     }
-        // 하객 휴대폰 완료 화면: 내 접수 상태 보기 (viewToken으로만 조회)
+
+    // ==================== 14단계: QR 완료 화면 상태 ====================
+
+    // 하객 휴대폰 완료 화면: 내 접수 상태 보기 (viewToken으로만 조회)
     // 예) /api/checkin/receipts/vt000000000000000000000000005001
     @GetMapping("/api/checkin/receipts/{viewToken}")
     public Map<String, Object> status(@PathVariable String viewToken) {
@@ -97,8 +113,8 @@ public class CheckinController {
                        g.meal_count AS mealCount,
                        DATE_FORMAT(g.ticket_issued_at, '%H:%i') AS ticketIssuedAt,
                        CASE
-                           WHEN g.meal_count = 0              THEN '접수 완료'
-                           WHEN g.ticket_issued_at IS NULL    THEN '접수대에서 이 화면을 보여주세요'
+                           WHEN g.meal_count = 0           THEN '접수 완료'
+                           WHEN g.ticket_issued_at IS NULL THEN '접수대에서 이 화면을 보여주세요'
                            ELSE '식권 수령 완료'
                        END AS message
                   FROM guest g
