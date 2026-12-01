@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
 @RestController
 public class GuestController {
 
@@ -53,5 +56,35 @@ public class GuestController {
         List<Map<String, Object>> guests =
                 jdbc.queryForList(sql, eventId, like, like, like, channel, channel);
         return Map.of("data", guests);
+    }
+        // 봉투 번호(접수 번호)로 1명 조회 — 행사 후 봉투 대조용
+    // 예) /api/admin/events/1/guests/receipt/3
+    //     /api/admin/events/1/guests/receipt/5001
+    @GetMapping("/api/admin/events/{eventId}/guests/receipt/{receiptNo}")
+    public Map<String, Object> findByReceipt(@PathVariable long eventId,
+                                             @PathVariable int receiptNo) {
+        String sql = """
+                SELECT g.receipt_no    AS receiptNo,
+                       s.label         AS side,
+                       g.name,
+                       g.affiliation,
+                       g.amount,
+                       g.pay_method    AS payMethod,
+                       g.entry_channel AS entryChannel,
+                       g.is_verified   AS verified
+                  FROM guest g
+                  JOIN event_side s ON s.side_id = g.side_id
+                 WHERE g.event_id = ?
+                   AND g.receipt_no = ?
+                   AND g.deleted_at IS NULL
+                """;
+
+        List<Map<String, Object>> rows = jdbc.queryForList(sql, eventId, receiptNo);
+
+        // 없는 번호면 404
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "접수 기록이 없습니다");
+        }
+        return Map.of("data", rows.get(0));
     }
 }
