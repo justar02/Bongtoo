@@ -12,3 +12,28 @@ Content-Type: application/json
   "payMethod": "CASH",
   "mealCount": 2
 }
+
+
+### QR 접수 (5001번대) — 결혼식 QR 코드: Wd7kQ2pX9a
+POST http://localhost:8080/api/checkin/events/Wd7kQ2pX9a/guests
+Content-Type: application/json
+
+{
+  "sideId": 2,
+  "name": "최하객",
+  "relation": "지인",
+  "affiliation": "대학 동아리",
+  "phone": "01000000009",
+  "amount": 50000,
+  "payMethod": "CASH",
+  "mealCount": 2
+}
+
+### QR 접수 — 없는 QR 코드 (409 에러가 나야 정상)
+POST http://localhost:8080/api/checkin/events/XXXXXXXXXX/guests
+Content-Type: application/json
+
+{
+  "sideId": 1, "name": "테스트", "relation": "기타", "affiliation": "기타",
+  "amount": 10000, "payMethod": "CASH", "mealCount": 0
+}
