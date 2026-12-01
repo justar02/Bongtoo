@@ -87,4 +87,23 @@ public class GuestController {
         }
         return Map.of("data", rows.get(0));
     }
+        // 접수 경로별 통계 (POS식: QR / 태블릿 / 관리자)
+    // 예) /api/admin/events/1/stats/channel
+    @GetMapping("/api/admin/events/{eventId}/stats/channel")
+    public Map<String, Object> statsByChannel(@PathVariable long eventId) {
+        String sql = """
+                SELECT entry_channel                     AS entryChannel,
+                       COUNT(*)                          AS guestCount,
+                       SUM(amount)                       AS totalAmount,
+                       SUM(meal_count)                   AS mealCount,
+                       SUM(ticket_issued_at IS NOT NULL) AS ticketIssued
+                  FROM guest
+                 WHERE event_id = ?
+                   AND deleted_at IS NULL
+                 GROUP BY entry_channel
+                """;
+
+        List<Map<String, Object>> stats = jdbc.queryForList(sql, eventId);
+        return Map.of("data", stats);
+    }
 }
