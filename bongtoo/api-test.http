@@ -53,3 +53,28 @@ POST http://localhost:8080/api/kiosk/events/1/guests/receipt/4/ticket
 
 ### 식권 지급: 없는 번호 (→ 404)
 POST http://localhost:8080/api/kiosk/events/1/guests/receipt/999/ticket
+
+
+### 미대조 목록 (처음)
+GET http://localhost:8080/api/admin/events/1/guests/unverified
+
+### 3번 봉투 대조 완료 체크
+PATCH http://localhost:8080/api/admin/events/1/guests/receipt/3/verify
+Content-Type: application/json
+
+{ "verified": true }
+
+### 미대조 목록 (3번이 빠졌는지 확인)
+GET http://localhost:8080/api/admin/events/1/guests/unverified
+
+### 3번 체크 해제 (잘못 눌렀을 때)
+PATCH http://localhost:8080/api/admin/events/1/guests/receipt/3/verify
+Content-Type: application/json
+
+{ "verified": false }
+
+### 없는 번호 대조 (→ 404)
+PATCH http://localhost:8080/api/admin/events/1/guests/receipt/999/verify
+Content-Type: application/json
+
+{ "verified": true }

@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
 @RestController
 public class GuestController {
 
@@ -105,5 +108,39 @@ public class GuestController {
 
         List<Map<String, Object>> stats = jdbc.queryForList(sql, eventId);
         return Map.of("data", stats);
+    }
+        // 대조 체크·해제 요청값: {"verified": true} 또는 {"verified": false}
+    public record VerifyRequest(boolean verified) {}
+
+    // 봉투 대조 체크 (금액이 맞으면 true, 잘못 눌렀으면 false로 해제)
+    @PatchMapping("/api/admin/events/{eventId}/guests/receipt/{receiptNo}/verify")
+    public Map<String, Object> verify(@PathVariable long eventId,
+                                      @PathVariable int receiptNo,
+                                      @RequestBody VerifyRequest req) {
+        int updated = jdbc.update("""
+                UPDATE guest SET is_verified = ?
+                 WHERE event_id = ? AND receipt_no = ? AND deleted_at IS NULL
+                """, req.verified(), eventId, receiptNo);
+
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "접수 기록이 없습니다");
+        }
+        return Map.of("data", Map.of("receiptNo", receiptNo, "verified", req.verified()));
+    }
+
+    // 미대조 목록 (0건이 되면 정산 완료)
+    @GetMapping("/api/admin/events/{eventId}/guests/unverified")
+    public Map<String, Object> unverified(@PathVariable long eventId) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT receipt_no    AS receiptNo,
+                       name,
+                       amount,
+                       pay_method    AS payMethod,
+                       entry_channel AS entryChannel
+                  FROM guest
+                 WHERE event_id = ? AND is_verified = 0 AND deleted_at IS NULL
+                 ORDER BY receipt_no
+                """, eventId);
+        return Map.of("data", rows, "count", rows.size());
     }
 }
