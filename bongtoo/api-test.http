@@ -78,3 +78,16 @@ PATCH http://localhost:8080/api/admin/events/1/guests/receipt/999/verify
 Content-Type: application/json
 
 { "verified": true }
+
+
+### QR 완료 화면: 5001번 상태 (식권 받기 전)
+GET http://localhost:8080/api/checkin/receipts/vt000000000000000000000000005001
+
+### 도우미가 5001번 식권 지급
+POST http://localhost:8080/api/kiosk/events/1/guests/receipt/5001/ticket
+
+### QR 완료 화면: 5001번 상태 (식권 받은 후)
+GET http://localhost:8080/api/checkin/receipts/vt000000000000000000000000005001
+
+### 없는 토큰 (→ 404)
+GET http://localhost:8080/api/checkin/receipts/abcdefg

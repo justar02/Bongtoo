@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.annotation.GetMapping;
 
 @RestController
 public class CheckinController {
@@ -82,5 +83,32 @@ public class CheckinController {
                 "receiptNo", receiptNo,
                 "viewToken", viewToken,
                 "mealCount", mealCount));
+    }
+        // 하객 휴대폰 완료 화면: 내 접수 상태 보기 (viewToken으로만 조회)
+    // 예) /api/checkin/receipts/vt000000000000000000000000005001
+    @GetMapping("/api/checkin/receipts/{viewToken}")
+    public Map<String, Object> status(@PathVariable String viewToken) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT g.receipt_no AS receiptNo,
+                       g.name,
+                       s.label      AS side,
+                       g.amount,
+                       g.pay_method AS payMethod,
+                       g.meal_count AS mealCount,
+                       DATE_FORMAT(g.ticket_issued_at, '%H:%i') AS ticketIssuedAt,
+                       CASE
+                           WHEN g.meal_count = 0              THEN '접수 완료'
+                           WHEN g.ticket_issued_at IS NULL    THEN '접수대에서 이 화면을 보여주세요'
+                           ELSE '식권 수령 완료'
+                       END AS message
+                  FROM guest g
+                  JOIN event_side s ON s.side_id = g.side_id
+                 WHERE g.view_token = ? AND g.deleted_at IS NULL
+                """, viewToken);
+
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "접수 기록이 없습니다");
+        }
+        return Map.of("data", rows.get(0));
     }
 }
