@@ -91,3 +91,36 @@ GET http://localhost:8080/api/checkin/receipts/vt000000000000000000000000005001
 
 ### 없는 토큰 (→ 404)
 GET http://localhost:8080/api/checkin/receipts/abcdefg
+
+
+### 관리자 수동 추가: 비상 종이 방명록 (현장에서 식권 줌)
+POST http://localhost:8080/api/admin/events/1/guests
+Content-Type: application/json
+
+{
+  "sideId": 2,
+  "name": "강종이",
+  "relation": "지인",
+  "affiliation": "신부 회사",
+  "amount": 50000,
+  "payMethod": "CASH",
+  "mealCount": 1,
+  "ticketIssued": true,
+  "memo": "종이 방명록 P-01"
+}
+
+### 관리자 수동 추가: 행사 후 계좌이체 확인
+POST http://localhost:8080/api/admin/events/1/guests
+Content-Type: application/json
+
+{
+  "sideId": 1,
+  "name": "윤이체",
+  "relation": "친척",
+  "affiliation": "큰집",
+  "amount": 200000,
+  "payMethod": "TRANSFER",
+  "mealCount": 0,
+  "ticketIssued": false,
+  "memo": "행사 후 계좌이체 확인"
+}

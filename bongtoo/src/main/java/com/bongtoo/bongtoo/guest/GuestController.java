@@ -8,12 +8,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.transaction.annotation.Transactional;
 
 @RestController
 public class GuestController {
@@ -142,5 +142,47 @@ public class GuestController {
                  ORDER BY receipt_no
                 """, eventId);
         return Map.of("data", rows, "count", rows.size());
+    }
+        // 관리자 수동 추가 요청값
+    public record AdminGuestRequest(
+            long sideId,
+            String name,
+            String relation,
+            String affiliation,
+            int amount,
+            String payMethod,       // CASH 또는 TRANSFER
+            int mealCount,
+            boolean ticketIssued,   // 현장에서 식권을 이미 줬으면 true
+            String memo             // 예: "종이 방명록 P-01", "행사 후 계좌이체 확인"
+    ) {}
+
+    // 관리자 수동 추가 → 태블릿과 같은 1번대 번호 이어서 사용
+    @PostMapping("/api/admin/events/{eventId}/guests")
+    @Transactional
+    public Map<String, Object> addByAdmin(@PathVariable long eventId,
+                                          @RequestBody AdminGuestRequest req) {
+
+        // ① 행사 줄 잠그고 다음 번호 (행사가 끝난 뒤에도 추가할 수 있게 status는 안 따짐)
+        List<Integer> next = jdbc.queryForList(
+                "SELECT last_kiosk_no + 1 FROM event WHERE event_id = ? FOR UPDATE",
+                Integer.class, eventId);
+        if (next.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "행사가 없습니다");
+        }
+        int receiptNo = next.get(0);
+
+        // ② 번호 카운터 올리기
+        jdbc.update("UPDATE event SET last_kiosk_no = ? WHERE event_id = ?", receiptNo, eventId);
+
+        // ③ 저장 (접수 경로 = ADMIN)
+        jdbc.update("""
+                INSERT INTO guest (event_id, side_id, receipt_no, name, relation, affiliation,
+                                   amount, pay_method, entry_channel, meal_count, ticket_issued_at, memo)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ADMIN', ?, IF(?, NOW(), NULL), ?)
+                """,
+                eventId, req.sideId(), receiptNo, req.name(), req.relation(), req.affiliation(),
+                req.amount(), req.payMethod(), req.mealCount(), req.ticketIssued(), req.memo());
+
+        return Map.of("data", Map.of("receiptNo", receiptNo));
     }
 }
