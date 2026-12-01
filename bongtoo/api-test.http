@@ -37,3 +37,19 @@ Content-Type: application/json
   "sideId": 1, "name": "테스트", "relation": "기타", "affiliation": "기타",
   "amount": 10000, "payMethod": "CASH", "mealCount": 0
 }
+
+
+### 도우미: 5003번 확인
+GET http://localhost:8080/api/kiosk/events/1/guests/receipt/5003
+
+### 식권 지급: 5003번 (첫 번째 → 성공)
+POST http://localhost:8080/api/kiosk/events/1/guests/receipt/5003/ticket
+
+### 식권 지급: 5003번 한 번 더 (→ 409 이미 지급됨)
+POST http://localhost:8080/api/kiosk/events/1/guests/receipt/5003/ticket
+
+### 식권 지급: 4번 (식사 인원 0명 → 400)
+POST http://localhost:8080/api/kiosk/events/1/guests/receipt/4/ticket
+
+### 식권 지급: 없는 번호 (→ 404)
+POST http://localhost:8080/api/kiosk/events/1/guests/receipt/999/ticket
