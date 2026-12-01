@@ -241,4 +241,58 @@ public class GuestController {
         }
         return Map.of("data", Map.of("receiptNo", receiptNo, "deleted", true));
     }
+        // 대시보드 통계: 전체 요약 + 측별 + 경로별 + 식권을 한 번에
+    // 예) /api/admin/events/1/stats
+    @GetMapping("/api/admin/events/{eventId}/stats")
+    public Map<String, Object> dashboard(@PathVariable long eventId) {
+
+        // ① 전체 요약
+        Map<String, Object> total = jdbc.queryForMap("""
+                SELECT COUNT(*)                                  AS guestCount,
+                       COALESCE(SUM(amount), 0)                  AS totalAmount,
+                       COALESCE(SUM(pay_method = 'CASH'), 0)     AS cashCount,
+                       COALESCE(SUM(pay_method = 'TRANSFER'), 0) AS transferCount,
+                       COALESCE(SUM(is_verified = 0), 0)         AS unverifiedCount
+                  FROM guest
+                 WHERE event_id = ? AND deleted_at IS NULL
+                """, eventId);
+
+        // ② 측별 (하객이 0명인 측도 0으로 나오게 LEFT JOIN)
+        List<Map<String, Object>> bySide = jdbc.queryForList("""
+                SELECT s.label                                     AS side,
+                       COUNT(g.guest_id)                           AS guestCount,
+                       COALESCE(SUM(g.amount), 0)                  AS totalAmount,
+                       COALESCE(SUM(g.pay_method = 'TRANSFER'), 0) AS transferCount
+                  FROM event_side s
+                  LEFT JOIN guest g ON g.side_id = s.side_id AND g.deleted_at IS NULL
+                 WHERE s.event_id = ?
+                 GROUP BY s.side_id, s.label, s.sort_order
+                 ORDER BY s.sort_order
+                """, eventId);
+
+        // ③ 경로별 (QR / 태블릿 / 관리자)
+        List<Map<String, Object>> byChannel = jdbc.queryForList("""
+                SELECT entry_channel AS entryChannel,
+                       COUNT(*)      AS guestCount,
+                       SUM(amount)   AS totalAmount
+                  FROM guest
+                 WHERE event_id = ? AND deleted_at IS NULL
+                 GROUP BY entry_channel
+                """, eventId);
+
+        // ④ 식권 (식사 인원 기준)
+        Map<String, Object> ticket = jdbc.queryForMap("""
+                SELECT COALESCE(SUM(meal_count), 0) AS totalMeals,
+                       COALESCE(SUM(CASE WHEN ticket_issued_at IS NOT NULL THEN meal_count ELSE 0 END), 0) AS issued,
+                       COALESCE(SUM(CASE WHEN ticket_issued_at IS NULL     THEN meal_count ELSE 0 END), 0) AS notIssued
+                  FROM guest
+                 WHERE event_id = ? AND deleted_at IS NULL
+                """, eventId);
+
+        return Map.of("data", Map.of(
+                "total", total,
+                "bySide", bySide,
+                "byChannel", byChannel,
+                "ticket", ticket));
+    }
 }
