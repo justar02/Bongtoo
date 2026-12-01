@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
 @RestController
 public class GuestController {
@@ -184,5 +186,59 @@ public class GuestController {
                 req.amount(), req.payMethod(), req.mealCount(), req.ticketIssued(), req.memo());
 
         return Map.of("data", Map.of("receiptNo", receiptNo));
+    }
+        // 금액 정정 요청값
+    public record CorrectRequest(int amount, String payMethod, String memo) {}
+
+    // 금액·전달 방식 정정 (메모 필수, 기존 메모 뒤에 이어 붙여서 기록 남김)
+    // TODO: 관리자 로그인을 붙이면 admin_log에 누가 고쳤는지도 저장
+    @PutMapping("/api/admin/events/{eventId}/guests/receipt/{receiptNo}")
+    public Map<String, Object> correct(@PathVariable long eventId,
+                                       @PathVariable int receiptNo,
+                                       @RequestBody CorrectRequest req) {
+        if (req.memo() == null || req.memo().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "정정 사유(메모)를 입력해 주세요");
+        }
+        if (req.amount() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "금액은 0원보다 커야 합니다");
+        }
+
+        int updated = jdbc.update("""
+                UPDATE guest
+                   SET amount = ?,
+                       pay_method = ?,
+                       memo = CONCAT_WS(' / ', memo, CONCAT('[정정] ', ?))
+                 WHERE event_id = ? AND receipt_no = ? AND deleted_at IS NULL
+                """, req.amount(), req.payMethod(), req.memo(), eventId, receiptNo);
+
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "접수 기록이 없습니다");
+        }
+        return Map.of("data", Map.of("receiptNo", receiptNo, "amount", req.amount()));
+    }
+
+    // 삭제 요청값
+    public record DeleteRequest(String memo) {}
+
+    // 소프트 삭제 (진짜로 지우지 않고 deleted_at에 시각만 기록 → 목록에서 숨겨짐)
+    @DeleteMapping("/api/admin/events/{eventId}/guests/receipt/{receiptNo}")
+    public Map<String, Object> delete(@PathVariable long eventId,
+                                      @PathVariable int receiptNo,
+                                      @RequestBody DeleteRequest req) {
+        if (req.memo() == null || req.memo().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "삭제 사유(메모)를 입력해 주세요");
+        }
+
+        int updated = jdbc.update("""
+                UPDATE guest
+                   SET deleted_at = NOW(),
+                       memo = CONCAT_WS(' / ', memo, CONCAT('[삭제] ', ?))
+                 WHERE event_id = ? AND receipt_no = ? AND deleted_at IS NULL
+                """, req.memo(), eventId, receiptNo);
+
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "접수 기록이 없거나 이미 삭제되었습니다");
+        }
+        return Map.of("data", Map.of("receiptNo", receiptNo, "deleted", true));
     }
 }

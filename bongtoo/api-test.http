@@ -124,3 +124,28 @@ Content-Type: application/json
   "ticketIssued": false,
   "memo": "행사 후 계좌이체 확인"
 }
+
+
+### 금액 정정: 3번 150000 → 100000
+PUT http://localhost:8080/api/admin/events/1/guests/receipt/3
+Content-Type: application/json
+
+{ "amount": 100000, "payMethod": "CASH", "memo": "봉투 실제 금액 10만 원" }
+
+### 금액 정정: 메모 없이 (→ 400)
+PUT http://localhost:8080/api/admin/events/1/guests/receipt/3
+Content-Type: application/json
+
+{ "amount": 100000, "payMethod": "CASH", "memo": "" }
+
+### 삭제: 윤이체 (번호는 15단계에서 받은 번호로 바꾸기)
+DELETE http://localhost:8080/api/admin/events/1/guests/receipt/8
+Content-Type: application/json
+
+{ "memo": "중복 접수" }
+
+### 같은 번호 다시 삭제 (→ 404)
+DELETE http://localhost:8080/api/admin/events/1/guests/receipt/8
+Content-Type: application/json
+
+{ "memo": "중복 접수" }
