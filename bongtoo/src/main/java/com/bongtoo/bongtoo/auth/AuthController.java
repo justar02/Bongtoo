@@ -1,3 +1,5 @@
+// 관리자 로그인 api
+
 package com.bongtoo.bongtoo.auth;
 
 import jakarta.servlet.http.HttpSession;
@@ -17,7 +19,8 @@ public class AuthController {
 
     private final JdbcTemplate jdbcTemplate;
 
-    public AuthController(JdbcTemplate jdbcTemplate) {
+    public AuthController(Jd
+        bcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
 
