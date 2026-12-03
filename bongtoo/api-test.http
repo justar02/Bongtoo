@@ -150,6 +150,7 @@ Content-Type: application/json
 
 { "memo": "중복 접수" }
 
+
 ### 관리자 로그인 테스트
 POST http://localhost:8080/api/auth/login
 Content-Type: application/json
@@ -185,3 +186,16 @@ GET http://localhost:8080/api/admin/events/1
 
 ### 다른 사람 행사 조회 차단 확인 (eventId = 2 → 404)
 GET http://localhost:8080/api/admin/events/2
+
+### 행사 생성 + 기본 event_side 생성 (WEDDING)
+POST http://localhost:8080/api/admin/events
+Content-Type: application/json
+
+{
+  "eventType": "WEDDING",
+  "title": "박신랑♥최신부 결혼식",
+  "eventAt": "2026-12-20T14:00:00",
+  "venueName": "서울웨딩홀 2층",
+  "venueAddress": "서울시 강남구 테헤란로 123",
+  "mealTicketEnabled": true
+}

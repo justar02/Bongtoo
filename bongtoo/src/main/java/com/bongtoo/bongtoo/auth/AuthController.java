@@ -19,8 +19,7 @@ public class AuthController {
 
     private final JdbcTemplate jdbcTemplate;
 
-    public AuthController(Jd
-        bcTemplate jdbcTemplate) {
+    public AuthController(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
 
