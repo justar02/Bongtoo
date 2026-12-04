@@ -124,23 +124,22 @@ public class AuthController {
 }
 
 @GetMapping("/check-id")
-public ResponseEntity<?> checkId(@RequestParam String loginId) {
-    if (isBlank(loginId)) {
-        return ResponseEntity.badRequest().body(Map.of(
-                "available", false,
-                "message", "아이디를 입력해 주세요."
+    public ResponseEntity<?> checkId(@RequestParam String loginId) {
+        if (isBlank(loginId)) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "available", false,
+                    "message", "아이디를 입력해 주세요."
+            ));
+        }
+
+        var rows = jdbcTemplate.queryForList(
+                "SELECT 1 FROM users WHERE login_id = ?",
+                loginId.trim()
+        );
+
+        var available = rows.isEmpty();
+        return ResponseEntity.ok(Map.of(
+                "available", available,
+                "message", available ? "사용 가능한 아이디입니다." : "이미 사용 중인 아이디입니다."
         ));
     }
-
-    String trimmedId = loginId.trim();
-    List> rows = jdbcTemplate.queryForList(
-            "SELECT 1 FROM users WHERE login_id = ?",
-            trimmedId
-    );
-
-    boolean available = rows.isEmpty();
-    return ResponseEntity.ok(Map.of(
-            "available", available,
-            "message", available ? "사용 가능한 아이디입니다." : "이미 사용 중인 아이디입니다."
-    ));
-}
