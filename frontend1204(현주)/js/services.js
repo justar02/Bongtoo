@@ -10,8 +10,8 @@ const AuthService = {
   login: (loginId, password) => http('/api/auth/login', { method: 'POST', body: { loginId, password } }),
   me: () => http('/api/auth/me'),
   logout: () => http('/api/auth/logout', { method: 'POST' }),
-  checkId: loginId => http(`/api/auth/check-id?loginId=${encodeURIComponent(loginId)}`).then(r => r.data.available),
-  signup: ({ name, loginId, password }) => http('/api/auth/signup', { method: 'POST', body: { name, loginId, password } }).then(r => r.data),
+  checkId: loginId => http(`/api/auth/check-id?loginId=${encodeURIComponent(loginId)}`)
+  .then(r => Boolean(r && (r.available !== undefined ? r.available : r.data?.available))),  signup: ({ name, loginId, password }) => http('/api/auth/signup', { method: 'POST', body: { name, loginId, password } }).then(r => r.data),
 };
 
 /* ---------- 행사 ---------- */
