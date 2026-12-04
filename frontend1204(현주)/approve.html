@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>봉투 관리자 · 태블릿 연결 승인</title>
+<link rel="stylesheet" href="css/bongtoo.css">
+<style>
+  body { background: #fff; }
+  .ap { max-width: 440px; margin: 0 auto; min-height: 100vh; padding: 20px 22px 30px; display: flex; flex-direction: column; }
+  .ap-top { display: flex; justify-content: space-between; align-items: center; }
+  .ap-top .logo-circle { width: 32px; height: 32px; } .ap-top .logo-circle img { width: 16px; }
+  .ap-top b { font-size: 14px; }
+  .ap-top small { font-size: 11px; color: var(--gray); }
+  .ap h1 { font-size: 24px; font-weight: 800; line-height: 1.4; margin: 30px 0 18px; }
+  .ap-info { background: #F6F7FB; border-radius: 16px; padding: 14px 16px; }
+  .ap-info div { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; }
+  .ap-info span { color: var(--gray); }
+  .ap-info b { font-weight: 700; }
+  .ap-code-label { text-align: center; font-size: 12px; color: var(--gray); margin: 24px 0 10px; }
+  .ap-code { display: flex; justify-content: center; gap: 10px; }
+  .ap-code span { width: 56px; height: 68px; border-radius: 14px; border: 2px solid var(--primary-line); display: grid; place-items: center; font-size: 34px; font-weight: 800; color: var(--primary); }
+  .ap-bottom { margin-top: auto; padding-top: 30px; display: grid; gap: 8px; }
+  .ap-bottom .btn { height: 56px; font-size: 16px; }
+  .ap-bottom .reject { color: var(--gray); font-size: 14px; height: 40px; }
+  .ap-result { text-align: center; margin-top: 60px; }
+  .ap-result .c { width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); }
+  .ap-result .c img { width: 32px; }
+  .ap-result h2 { font-size: 22px; font-weight: 800; }
+  .ap-result p { color: var(--gray); font-size: 14px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="ap">
+  <div class="ap-top">
+    <div class="logo"><div class="logo-circle"><img src="assets/images/logo-mail.png" alt=""></div><b>봉투 관리자</b></div>
+    <small id="who"></small>
+  </div>
+
+  <div id="v-ask">
+    <h1>태블릿을<br>접수대로 <span class="blue">연결할까요?</span></h1>
+    <div class="ap-info">
+      <div><span>행사</span><b id="aEvent">-</b></div>
+      <div><span>기기</span><b id="aDevice">-</b></div>
+      <div><span>요청 시각</span><b id="aTime">-</b></div>
+    </div>
+    <p class="ap-code-label">태블릿 화면의 코드와 같은지 확인하세요</p>
+    <div class="ap-code" id="aCode"></div>
+  </div>
+
+  <div id="v-result" class="ap-result hidden">
+    <div class="c"><img src="assets/images/check-white.png" alt=""></div>
+    <h2 id="rTitle">연결됐어요</h2>
+    <p id="rDesc">태블릿이 접수 화면으로 바뀌었어요.</p>
+  </div>
+
+  <div class="ap-bottom" id="apBtns">
+    <button class="btn btn-soft" data-act="approve"><img class="ic ic-sm" src="assets/images/check-white.png" alt="">승인하고 연결</button>
+    <button class="reject" data-act="reject">거절</button>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/services.js"></script>
+<script src="js/pages/approve.js"></script>
+</body>
+</html>
