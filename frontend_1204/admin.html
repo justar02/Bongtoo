@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>봉투 · 관리자</title>
+<link rel="stylesheet" href="css/bongtoo.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+<div class="app">
+  <!-- 왼쪽 아이콘 메뉴 -->
+  <nav class="rail">
+    <div class="brand"><div class="logo-circle"><img src="assets/images/logo-mail.png" alt=""></div><b>봉투</b><small>BONGTOO</small></div>
+    <button class="nav" data-view="dashboard"><img data-ic="dashboard" src="assets/images/nav-dashboard.png" alt="">대시보드</button>
+    <button class="nav" data-view="guests"><img data-ic="guests" src="assets/images/nav-guests.png" alt="">하객 목록</button>
+    <button class="nav" data-view="verify"><img data-ic="verify" src="assets/images/nav-verify.png" alt="">봉투 대조</button>
+    <button class="nav" id="navCsv"><img src="assets/images/nav-download.png" alt="">정산·CSV</button>
+    <button class="nav" data-view="settings"><img data-ic="settings" src="assets/images/nav-settings.png" alt="">행사 설정</button>
+    <div class="spacer"></div>
+    <button class="nav" id="logoutBtn"><img src="assets/images/logout.png" alt="">로그아웃</button>
+  </nav>
+
+  <!-- 행사 패널 -->
+  <aside class="panel">
+    <h2 id="panelTitle">오늘의<br>접수 현황이에요.</h2>
+    <div class="ev">
+      <span class="type" id="evType">결혼식 · WEDDING</span>
+      <h3 id="evTitle">-</h3>
+      <p><img src="assets/images/calendar.png" alt=""><span id="evAt"></span></p>
+      <p><img src="assets/images/pin.png" alt=""><span id="evPlace"></span></p>
+      <p><img src="assets/images/users-gray.png" alt=""><span id="evSides"></span></p>
+    </div>
+    <div class="ev-switch"><select id="evSelect"></select><img class="ic ic-sm" src="assets/images/chevron-right-navy.png" alt=""></div>
+    <div class="flow" id="flow"></div>
+    <div class="refresh"><img src="assets/images/refresh.png" alt=""><span id="refreshTxt">30초마다 자동 새로고침</span></div>
+  </aside>
+
+  <!-- 본문 -->
+  <main class="main">
+    <div class="topbar">
+      <div class="bell-c"><img src="assets/images/bell.png" alt=""></div>
+      <div class="notice" id="notice"></div>
+      <span class="status" id="statusChip">-</span>
+      <label class="search"><img class="ic ic-sm" src="assets/images/search.png" alt=""><input id="topSearch" placeholder="이름 · 소속 · 접수 번호"></label>
+      <img class="ic" src="assets/images/bell.png" alt="">
+      <div class="user"><span class="avatar" id="avatar">?</span><span id="userName"></span></div>
+    </div>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+<div id="printArea" class="hidden"></div>
+
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/services.js"></script>
+<script src="js/pages/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>봉투(BONGTOO) · 화면 목록</title>
+<link rel="stylesheet" href="css/bongtoo.css">
+<style>
+  .wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 60px 24px; }
+  h1 { font-size: 30px; font-weight: 800; margin: 22px 0 6px; }
+  .desc { color: var(--gray); font-size: 14px; }
+  .code { margin-top: 24px; display: flex; gap: 8px; align-items: center; }
+  .code .input { max-width: 260px; }
+  .list { margin-top: 22px; display: grid; gap: 12px; }
+  .item { display: flex; align-items: center; gap: 16px; background: #fff; border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow); text-decoration: none; color: inherit; }
+  .item .ib { width: 46px; height: 46px; border-radius: 14px; background: var(--primary-soft); display: grid; place-items: center; flex: none; }
+  .item .ib img { width: 24px; }
+  .item b { font-size: 16px; display: block; }
+  .item small { color: var(--gray); font-size: 12px; }
+  .item .go { margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="deco d1"></div><div class="deco d2"></div>
+<div class="wrap">
+  <div class="logo"><div class="logo-circle"><img src="assets/images/logo-mail.png" alt=""></div><div class="logo-text"><b>봉투</b><small>BONGTOO</small></div></div>
+  <h1>화면 바로가기</h1>
+  <p class="desc">개발·시연용 첫 화면이에요. 태블릿·하객 화면은 행사 QR 코드(checkin_code)가 필요해요.</p>
+  <div class="code"><span class="label">행사 코드</span><input class="input" id="code" value="Wd7kQ2pX9a"><span class="muted" style="font-size:12px">테스트 데이터 결혼식 코드</span></div>
+  <div class="list">
+    <a class="item" href="login.html"><span class="ib"><img src="assets/images/user-gray.png" alt=""></span><div><b>관리자 로그인 · 회원가입</b><small>login.html · PC</small></div><img class="ic go" src="assets/images/chevron-right-blue.png" alt=""></a>
+    <a class="item" href="admin.html"><span class="ib"><img src="assets/images/nav-dashboard-on.png" alt=""></span><div><b>관리자 웹</b><small>admin.html · 대시보드 · 하객 목록 · 봉투 대조 · 행사 설정</small></div><img class="ic go" src="assets/images/chevron-right-blue.png" alt=""></a>
+    <a class="item" data-page="kiosk.html"><span class="ib"><img src="assets/images/tablet-blue.png" alt=""></span><div><b>접수대 태블릿</b><small>kiosk.html?code=… · 1024×768 · QR 입장 · 5단계 입력 · 도우미 식권</small></div><img class="ic go" src="assets/images/chevron-right-blue.png" alt=""></a>
+    <a class="item" data-page="checkin.html" data-s="1"><span class="ib"><img src="assets/images/qr-teal.png" alt=""></span><div><b>하객 QR 웹 (휴대폰)</b><small>checkin.html?code=…&s=1 · 접수 → #5001 · 식권 상태</small></div><img class="ic go" src="assets/images/chevron-right-blue.png" alt=""></a>
+    <a class="item" data-page="approve.html"><span class="ib"><img src="assets/images/lock-blue.png" alt=""></span><div><b>관리자 휴대폰 · 태블릿 연결 승인</b><small>approve.html · 승인 API 준비 중 (임시 화면)</small></div><img class="ic go" src="assets/images/chevron-right-blue.png" alt=""></a>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('[data-page]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    const code = document.getElementById('code').value.trim();
+    const url = new URL(a.dataset.page, location.href);
+    url.searchParams.set('code', code);
+    if (a.dataset.s) url.searchParams.set('s', a.dataset.s);
+    location.href = url;
+  }));
+</script>
+</body>
+</html>

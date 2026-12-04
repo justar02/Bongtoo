@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>봉투 · 접수대 태블릿</title>
+<link rel="stylesheet" href="css/bongtoo.css">
+<link rel="stylesheet" href="css/kiosk.css">
+</head>
+<body>
+<!-- 태블릿 화면: 디자인 기준 1024×768. 기기 화면 크기에 맞춰 통째로 확대·축소돼요 -->
+<div id="viewport">
+<div id="stage">
+  <div class="k-deco k-d1"></div><div class="k-deco k-d2"></div>
+
+  <!-- 상단 바 -->
+  <header class="k-top">
+    <div class="k-brand">
+      <div class="logo-circle"><img src="assets/images/logo-mail.png" alt=""></div>
+      <div>
+        <div class="k-title" id="evTitle">행사 불러오는 중…</div>
+        <div class="k-sub" id="evSub"></div>
+      </div>
+      <span class="k-pill hidden" id="sidePill"><img class="ic ic-sm" src="assets/images/users-blue.png" alt=""><span></span></span>
+    </div>
+    <div class="k-right">
+      <button class="k-helper hidden" id="helperBtn" data-act="open-helper"><img class="ic ic-sm" src="assets/images/lock-gray.png" alt="">도우미 메뉴</button>
+      <div class="k-progress hidden" id="progress"><b id="stepNo">1</b> / 5 <span class="bars"><i></i><i></i><i></i><i></i><i></i></span></div>
+    </div>
+  </header>
+
+  <!-- ⓪ QR 입장 선택 (하객 / 관리자) -->
+  <section class="k-screen" id="s-entry">
+    <p class="k-eyebrow" data-welcome>와 주셔서 감사합니다</p>
+    <h1 class="k-h1 center light">QR로 <span class="blue">간편하게</span> 입장하세요</h1>
+    <div class="entry-cards">
+      <div class="entry-card guest">
+        <span class="e-tag">하객</span>
+        <h2>휴대폰으로 접수</h2>
+        <p class="e-desc">줄 서는 동안 휴대폰에서<br>접수를 끝낼 수 있어요.</p>
+        <div class="e-qr" id="guestQr"></div>
+        <ol class="e-steps"><li><b>1</b>카메라로 QR 찍기</li><li><b>2</b>카카오로 시작하거나 바로 입력</li><li><b>3</b>접수 번호를 접수대에 보여주기</li></ol>
+      </div>
+      <button class="entry-card" data-act="connect">
+        <span class="e-tag">관리자 · 도우미</span>
+        <h2>이 태블릿 연결</h2>
+        <p class="e-desc">관리자 휴대폰으로 찍고 승인하면<br>접수대로 연결돼요.</p>
+        <div class="e-qr" id="connectQr"></div>
+        <ol class="e-steps"><li><b>1</b>관리자 휴대폰으로 QR 찍기</li><li><b>2</b>휴대폰에서 연결 코드 확인</li><li><b>3</b>승인하면 접수 화면으로 전환</li></ol>
+      </button>
+    </div>
+    <div class="entry-btns">
+      <button class="btn btn-kakao" data-act="kakao"><img class="ic" src="assets/images/kakao.png" alt="">카카오로 로그인하고 시작</button>
+      <button class="btn btn-soft" data-act="direct"><img class="ic" src="assets/images/pencil-white.png" alt="">로그인 없이 직접 입력</button>
+    </div>
+  </section>
+
+  <!-- ⓪-1 관리자 승인 대기 (연결 코드) -->
+  <section class="k-screen hidden center-screen" id="s-connect">
+    <div class="lock-circle"><img src="assets/images/lock-blue.png" alt=""></div>
+    <h1 class="k-h1 center light">관리자 승인을 <span class="blue">기다리고 있어요</span></h1>
+    <p class="k-desc center" id="connectDesc">관리자 휴대폰에 아래 연결 코드가 보이면 [승인]을 눌러 주세요</p>
+    <div class="code-card">
+      <p class="muted">연결 코드</p>
+      <div class="code-digits" id="codeDigits"></div>
+      <p class="code-timer"><span class="ring" id="codeRing"></span><b id="codeLeft">03:00</b> 안에 승인하지 않으면 코드가 바뀌어요</p>
+    </div>
+    <div class="bottom-2">
+      <button class="btn btn-white" data-act="back-entry"><img class="ic ic-sm" src="assets/images/chevron-left.png" alt="">처음으로</button>
+      <button class="btn btn-white" data-act="pin"><img class="ic ic-sm" src="assets/images/lock-gray.png" alt="">입장 PIN으로 대신 연결</button>
+    </div>
+  </section>
+
+  <!-- ⓪-2 카카오 계정 로그인 -->
+  <section class="k-screen hidden" id="s-kakao">
+    <div class="kakao-wrap">
+      <div class="kakao-left">
+        <span class="kk-tag">카카오 계정 연동</span>
+        <h1 class="k-h1 light">카카오로 <span class="blue">간편하게</span><br>시작하세요</h1>
+        <p class="k-desc">한 번 연동하면 다음 행사부터<br>이름과 소속이 자동으로 채워져요.</p>
+        <ul class="kk-list">
+          <li><img class="ic ic-sm" src="assets/images/users-gray.png" alt="">카카오 닉네임을 성함 칸에 미리 넣어 드려요</li>
+          <li><img class="ic ic-sm" src="assets/images/pencil-gray.png" alt="">소속은 처음 한 번만 입력하면 저장돼요</li>
+          <li><img class="ic ic-sm" src="assets/images/lock-gray.png" alt="">비밀번호는 봉투에 저장되지 않아요</li>
+        </ul>
+        <div class="kk-btns">
+          <button class="btn btn-kakao" data-act="kakao-login"><img class="ic" src="assets/images/kakao.png" alt="">카카오 로그인</button>
+          <button class="btn btn-white" data-act="back-entry"><img class="ic ic-sm" src="assets/images/chevron-left.png" alt="">처음으로</button>
+        </div>
+      </div>
+      <div class="kakao-right">
+        <span class="kk-chip"><img class="ic ic-sm" src="assets/images/qr-teal.png" alt="">공용 태블릿이라면</span>
+        <h3>휴대폰 카카오톡으로<br>QR 로그인</h3>
+        <div class="kk-qr" id="kakaoQr"></div>
+        <p class="muted">태블릿에 아이디 · 비밀번호를<br>입력하지 않아도 돼요</p>
+        <p class="kk-timer"><b id="kakaoLeft">04:52</b> 뒤 QR이 새로 바뀌어요</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⓪-3 카카오 연동 완료 · 정보 불러오기 -->
+  <section class="k-screen hidden" id="s-kakao-done">
+    <div class="kd-head">
+      <div class="kd-bubble"><img src="assets/images/kakao.png" alt=""></div>
+      <div>
+        <h1 class="k-h1 light" style="margin-top:0"><span id="kdName">-</span> 님, <span class="blue">반가워요!</span></h1>
+        <p class="k-desc" style="margin-top:4px">카카오 계정이 연동됐어요. 불러온 정보를 확인해 주세요.</p>
+      </div>
+      <span class="kd-ok"><img class="ic ic-sm" src="assets/images/check-green.png" alt="">연동 완료</span>
+    </div>
+    <div class="kd-card" id="kdCard"></div>
+    <p class="kd-note"><img class="ic ic-sm" src="assets/images/lock-gray.png" alt="">접수가 끝나면 이 태블릿에서 자동으로 로그아웃돼요.</p>
+  </section>
+
+  <!-- ① 측 선택 -->
+  <section class="k-screen hidden" id="s-start">
+    <p class="k-eyebrow" data-welcome>와 주셔서 감사합니다</p>
+    <h1 class="k-h1 center">어느 쪽 하객이신가요?</h1>
+    <div class="side-cards" id="sideCards"></div>
+    <p class="k-privacy">성함·관계·소속·금액·전달 방식·식사 인원은 하객 명단 정리·금액 대조·식권 지급에만 쓰이며 행사 후 정해진 기간이 지나면 삭제돼요.</p>
+  </section>
+
+  <!-- ② 1단계 성함 -->
+  <section class="k-screen hidden" id="s-name">
+    <h1 class="k-h1"><span class="blue">성함</span>을 입력해 주세요</h1>
+    <p class="k-desc">단체라면 단체명도 좋아요 (예: OO팀 일동)</p>
+    <div class="big-input">
+      <input id="inName" data-field="name" maxlength="50" autocomplete="off" placeholder="이름 또는 단체명">
+      <button class="clear" data-act="clear" data-target="inName"><img class="ic" src="assets/images/close-gray.png" alt="지우기"></button>
+    </div>
+    <div class="examples"><span class="muted">예시</span>
+      <button class="chip" data-act="fill" data-target="inName">홍길동</button>
+      <button class="chip" data-act="fill" data-target="inName">테스트상사 개발팀 일동</button>
+      <button class="chip" data-act="fill" data-target="inName">김철수 외 2명</button>
+    </div>
+    <p class="k-note"><img class="ic ic-sm" src="assets/images/info-gray.png" alt="">60초 동안 입력이 없으면 처음 화면으로 돌아가요</p>
+  </section>
+
+  <!-- ③ 2단계 관계 -->
+  <section class="k-screen hidden" id="s-relation">
+    <h1 class="k-h1"><span id="relWho">신랑·신부</span>와 <span class="blue">어떤 관계</span>인가요?</h1>
+    <p class="k-desc" id="relDesc">하나만 골라 주세요</p>
+    <div class="rel-cards" id="relCards">
+      <button class="rel" data-act="relation" data-value="친척"><span class="ib"><img src="assets/images/users-blue.png" alt=""></span><i class="ck"></i><b>친척</b><small>가족·친지</small></button>
+      <button class="rel" data-act="relation" data-value="지인"><span class="ib"><img src="assets/images/mail-blue.png" alt=""></span><i class="ck"></i><b>지인</b><small>친구·동창·이웃</small></button>
+      <button class="rel" data-act="relation" data-value="직장"><span class="ib"><img src="assets/images/wallet-blue.png" alt=""></span><i class="ck"></i><b>직장</b><small>회사·동료</small></button>
+      <button class="rel" data-act="relation" data-value="기타"><span class="ib"><img src="assets/images/dots-blue.png" alt=""></span><i class="ck"></i><b>기타</b><small>그 밖의 관계</small></button>
+    </div>
+    <div class="etc-box hidden" id="etcBox">
+      <div class="big-input sm">
+        <span class="tag">기타 관계</span>
+        <input id="inEtc" data-field="etc" maxlength="20" autocomplete="off" placeholder="예: 신랑 어머니 지인">
+        <button class="clear" data-act="clear" data-target="inEtc"><img class="ic" src="assets/images/close-gray.png" alt="지우기"></button>
+      </div>
+      <p class="k-note"><img class="ic ic-sm" src="assets/images/info-gray.png" alt="">어떤 관계인지 짧게 적어 주세요 (예: 신랑 어머니 지인, 교회 청년부)</p>
+    </div>
+  </section>
+
+  <!-- ④ 3단계 소속 -->
+  <section class="k-screen hidden" id="s-affil">
+    <h1 class="k-h1"><span class="blue">소속</span>을 알려 주세요</h1>
+    <p class="k-desc">같은 이름을 구분하는 데 써요 · 직접 입력하거나 아래에서 골라 주세요</p>
+    <div class="big-input sm">
+      <img class="ic" src="assets/images/pencil-navy.png" alt="">
+      <input id="inAffil" data-field="affiliation" maxlength="50" autocomplete="off" placeholder="눌러서 직접 입력">
+      <button class="clear" data-act="clear" data-target="inAffil"><img class="ic" src="assets/images/close-gray.png" alt="지우기"></button>
+    </div>
+    <p class="sub-label">자주 쓰는 소속 <span class="muted">누르면 위 칸에 바로 들어가요</span></p>
+    <div class="affil-grid" id="affilGrid"></div>
+  </section>
+
+  <!-- ⑤ 4단계 금액 · 전달 방식 · 식사 인원 -->
+  <section class="k-screen hidden" id="s-amount">
+    <h1 class="k-h1">마음을 <span class="blue">어떻게</span> 전하시나요?</h1>
+    <div class="amount-wrap">
+      <div>
+        <p class="sub-label">금액</p>
+        <div class="amt-grid" id="amtGrid"></div>
+        <button class="amt-custom" id="amtCustomBtn" data-act="custom-amount"><img class="ic ic-sm" src="assets/images/pencil-gray.png" alt="">기타 금액 직접 입력</button>
+        <div class="amt-custom-input hidden" id="amtCustomBox">
+          <input id="inAmount" inputmode="numeric" placeholder="금액 입력"><span>원</span>
+        </div>
+      </div>
+      <div>
+        <p class="sub-label">전달 방식</p>
+        <div class="pay-seg" id="paySeg">
+          <button data-act="pay" data-value="CASH"><img src="assets/images/mail-blue.png" alt="">현장 봉투</button>
+          <button data-act="pay" data-value="TRANSFER"><img src="assets/images/wallet-gray.png" alt="">계좌이체 완료</button>
+        </div>
+        <div class="amt-box"><span class="muted">선택한 금액</span><b id="amtShow">0</b><span>원</span></div>
+        <div id="mealArea">
+          <p class="sub-label"><img class="ic ic-sm" src="assets/images/ticket-navy.png" alt=""> 식사 인원 <span class="muted">본인 포함 · 식권 수</span></p>
+          <div class="meal-row" id="mealRow"></div>
+        </div>
+        <p class="k-tip" id="payTip"><img class="ic ic-sm" src="assets/images/info-gray.png" alt=""><span></span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑥ 5단계 확인 -->
+  <section class="k-screen hidden" id="s-confirm">
+    <h1 class="k-h1">입력하신 내용이 <span class="blue">맞나요?</span></h1>
+    <div class="confirm-card" id="confirmCard"></div>
+    <p class="k-note"><img class="ic ic-sm" src="assets/images/info-gray.png" alt="">접수 완료 후에는 접수 번호가 나와요. 금액이 틀렸다면 접수대 도우미에게 알려 주세요.</p>
+  </section>
+
+  <!-- ⑦ 완료 -->
+  <section class="k-screen hidden" id="s-done">
+    <div class="done-check"><img src="assets/images/check-blue.png" alt=""></div>
+    <h2 class="done-thanks" id="doneThanks"></h2>
+    <div class="done-card">
+      <p class="muted">접수 번호</p>
+      <div class="done-no" id="doneNo">#000</div>
+      <div class="done-msg" id="doneMsg"></div>
+    </div>
+    <div class="done-ticket hidden" id="doneTicket"><img class="ic" src="assets/images/ticket-green.png" alt=""><span></span></div>
+    <p class="done-timer"><span class="ring"></span><b id="doneSec">5초</b> 뒤 처음 화면으로 돌아가요 · 화면을 누르면 5초 연장</p>
+  </section>
+
+  <!-- 도우미 메뉴: 번호로 식권 지급 -->
+  <section class="k-screen helper hidden" id="s-helper">
+    <div class="helper-head">
+      <h1 class="k-h1">도우미 메뉴 · <span class="blue">식권 지급</span></h1>
+      <button class="btn btn-line btn-sm" data-act="close-helper">접수 화면으로</button>
+    </div>
+    <div class="helper-wrap">
+      <div class="keypad-card">
+        <p class="muted">하객 화면의 접수 번호</p>
+        <div class="keypad-show"><span id="hNo"></span><i class="cursor"></i></div>
+        <div class="keypad" id="keypad"></div>
+      </div>
+      <div class="helper-result" id="hResult"></div>
+    </div>
+  </section>
+
+  <!-- 하단 이전 / 다음 (입력 단계에서만 보여요) -->
+  <footer class="k-nav hidden" id="nav">
+    <button class="btn btn-white k-prev" data-act="prev"><img class="ic ic-sm" src="assets/images/chevron-left.png" alt="">이전</button>
+    <button class="btn btn-soft k-next" id="nextBtn" data-act="next"><span>다음</span><img class="ic ic-sm" src="assets/images/chevron-right-white.png" alt=""></button>
+  </footer>
+  <!-- 카카오 연동 완료 화면 하단 -->
+  <footer class="k-nav kd-nav hidden" id="kdNav">
+    <button class="btn btn-white" data-act="kakao-other"><img class="ic ic-sm" src="assets/images/chevron-left.png" alt="">다른 계정</button>
+    <button class="btn btn-soft" data-act="kakao-continue">이 정보로 계속<img class="ic ic-sm" src="assets/images/chevron-right-white.png" alt=""></button>
+  </footer>
+
+  <!-- 입장 PIN 입력 창 -->
+  <div class="k-modal hidden" id="pinModal">
+    <div class="k-modal-box">
+      <h3>입장 PIN으로 연결</h3>
+      <p class="muted">관리자가 행사 설정에서 정한 태블릿 입장 PIN을 입력해 주세요.</p>
+      <input class="input" id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="숫자 4~6자리">
+      <div class="k-modal-btns"><button class="btn btn-line" data-act="pin-cancel">취소</button><button class="btn btn-primary" data-act="pin-ok">연결</button></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/services.js"></script>
+<script src="js/pages/kiosk.js"></script>
+</body>
+</html>
