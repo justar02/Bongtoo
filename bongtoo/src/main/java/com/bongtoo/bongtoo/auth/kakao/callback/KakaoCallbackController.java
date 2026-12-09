@@ -3,6 +3,7 @@ package com.bongtoo.bongtoo.auth.kakao.callback;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -22,17 +23,26 @@ public class KakaoCallbackController {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
-    @Value("${kakao.auth.client-id}")
+    // 응답(JSON)을 Map<String, Object> 로 받기 위한 타입 정보
+    // (ResponseEntity 를 <> 없이 쓰면 getBody() 가 Object 가 돼서 컴파일 에러)
+    private static final ParameterizedTypeReference<Map<String, Object>> MAP_TYPE = new ParameterizedTypeReference<>() {};
+
+    @Value("${kakao.auth.client-id:}")      // 없으면 빈칸 → 서버는 켜지고 /login 에서 안내
     private String clientId;
 
     @Value("${kakao.auth.client-secret:}")
     private String clientSecret;
 
-    @Value("${kakao.auth.redirect-uri}")
+    @Value("${kakao.auth.redirect-uri:}")
     private String redirectUri;
 
     @GetMapping("/login")
     public void login(HttpServletResponse response) throws IOException {
+        if (clientId == null || clientId.isBlank() || redirectUri == null || redirectUri.isBlank()) {
+            response.sendError(HttpStatus.SERVICE_UNAVAILABLE.value(),
+                    "카카오 로그인 설정이 없어요 (application-local.properties 의 kakao.auth.client-id, kakao.auth.redirect-uri)");
+            return;
+        }
         String kakaoAuthorizeUrl = UriComponentsBuilder
                 .fromUriString("https://kauth.kakao.com/oauth/authorize")
                 .queryParam("response_type", "code")
@@ -100,10 +110,11 @@ public class KakaoCallbackController {
         }
 
         HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(params, headers);
-        ResponseEntity response = restTemplate.postForEntity(
+        ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
                 "https://kauth.kakao.com/oauth/token",
+                HttpMethod.POST,
                 request,
-                Map.class
+                MAP_TYPE
         );
 
         Map<String, Object> body = response.getBody();
@@ -118,11 +129,11 @@ public class KakaoCallbackController {
         headers.setBearerAuth(accessToken);
 
         HttpEntity<Void> request = new HttpEntity<>(headers);
-        ResponseEntity response = restTemplate.exchange(
+        ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
                 "https://kapi.kakao.com/v2/user/me",
                 HttpMethod.GET,
                 request,
-                Map.class
+                MAP_TYPE
         );
 
         Map<String, Object> body = response.getBody();
