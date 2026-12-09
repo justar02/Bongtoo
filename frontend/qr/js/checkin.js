@@ -134,16 +134,36 @@ const actions = {
     } catch (e) {
       return store.set({ loadError: { title: '행사를 찾을 수 없어요', message: e.message } });
     }
-    if (param('r')) actions.openDone(param('r'));
+    if (param('r')) return actions.openDone(param('r'));
+    if (param('kakao')) actions.afterKakao(param('kakao'));
   },
 
   startGuest() { store.set({ view: 'v-form' }); scrollTo(0, 0); setTimeout(() => $('#fName').focus(), 100); },
 
   startSocial(provider) {
-    // TODO(백엔드): 카카오·네이버·구글 OAuth 가 생기면 여기서 로그인 화면으로 이동하고,
-    //               돌아온 뒤 받은 이름·연락처로 setForm({ name, phone }) 해 주세요.
-    const label = { KAKAO: '카카오', NAVER: '네이버', GOOGLE: 'Google' }[provider];
+    // 카카오: 서버(/api/auth/kakao/login)로 이동 → 카카오 로그인·동의 → 이 화면으로 돌아옴(?kakao=ok)
+    if (provider === 'KAKAO') {
+      const back = new URL(location.href);
+      back.searchParams.delete('kakao');
+      location.href = KakaoService.loginUrl(back.toString());
+      return;
+    }
+    // TODO: 네이버·구글도 같은 방식으로 서버 API 가 생기면 연결
+    const label = { NAVER: '네이버', GOOGLE: 'Google' }[provider];
     toast(`${label} 간편 로그인은 준비 중이에요. 바로 입력으로 진행할게요.`);
+    actions.startGuest();
+  },
+
+  /** 카카오 로그인에서 돌아왔을 때: 닉네임으로 이름 칸 채우고 입력 화면으로 */
+  async afterKakao(result) {
+    const u = new URL(location.href); u.searchParams.delete('kakao');
+    history.replaceState(null, '', u);                         // 새로고침해도 다시 처리하지 않게
+    if (result !== 'ok') { toast('카카오 로그인을 하지 못했어요. 직접 입력해 주세요.', true); return actions.startGuest(); }
+    try {
+      const me = await KakaoService.me();
+      if (me.nickname) setForm({ name: me.nickname });
+      toast(me.nickname ? `카카오 로그인 완료 · ${me.nickname} 님 이름을 채웠어요` : '카카오 로그인 완료');
+    } catch (e) { toast('카카오 정보를 불러오지 못했어요. 직접 입력해 주세요.', true); }
     actions.startGuest();
   },
 
@@ -161,6 +181,7 @@ const actions = {
       });
       const u = new URL(location.href); u.searchParams.set('r', viewToken);
       history.replaceState(null, '', u);                       // 새로고침해도 완료 화면 유지
+      KakaoService.logout();                                   // 접수가 끝나면 카카오 정보는 지움
       store.set({ submitting: false });
       actions.openDone(viewToken);
     } catch (e) {

@@ -57,3 +57,11 @@ const CheckinService = {
   submit: (checkinCode, body) => http(`/api/checkin/events/${encodeURIComponent(checkinCode)}/guests`, { method: 'POST', body }).then(r => r.data),
   status: viewToken => http(`/api/checkin/receipts/${encodeURIComponent(viewToken)}`).then(r => r.data),
 };
+
+/* ---------- 카카오 간편 로그인 (하객 QR 화면) ----------
+   login: 카카오 로그인 화면으로 이동 → 끝나면 returnTo 주소로 돌아옴 (?kakao=ok | fail) */
+const KakaoService = {
+  loginUrl: returnTo => `${CONFIG.API_BASE}/api/auth/kakao/login?returnTo=${encodeURIComponent(returnTo)}`,
+  me: () => http('/api/auth/kakao/me').then(r => r.data),                        // { kakaoId, nickname }
+  logout: () => http('/api/auth/kakao/logout', { method: 'POST' }).catch(() => {}),
+};
