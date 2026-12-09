@@ -30,3 +30,9 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+// 빌드할 때 ../frontend 폴더를 서버 안(static)에 같이 넣기
+tasks.named('processResources') {
+    from('../frontend') {
+        into 'static'
+    }
+}

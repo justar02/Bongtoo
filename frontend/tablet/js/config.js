@@ -2,10 +2,9 @@
    태블릿 웹 설정값 — 바꿀 일이 있으면 여기만 고쳐요
    ========================================================= */
 const TABLET_CONFIG = {
-  // Spring Boot 서버 주소
-  //  - Live Server(5500)로 열면 → 같은 컴퓨터의 8080 포트 (localhost 든 192.168.x.x 든 그대로 따라감)
-  //  - 서버(8080)가 직접 이 화면을 보여 주면 → 같은 주소('')
-  API_BASE: location.port === '8080' ? '' : `${location.protocol}//${location.hostname}:8080`,
+  // 서버 주소: '' = 화면이 열린 주소와 같은 곳의 /api
+  //  - EC2 에서 열면 EC2 서버, Live Server 로 열면 .vscode/settings.json 프록시가 지정한 서버
+  API_BASE: '',
 
   // 데모 모드: 주소 끝에 ?mock=1 을 붙이면 서버 없이 화면만 테스트 (입장 PIN: 1234)
   MOCK: new URLSearchParams(location.search).get('mock') === '1',
