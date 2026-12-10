@@ -450,7 +450,7 @@ const actions = {
   },
   chooseSide(sideId) {
     state.side = state.sides.find(s => String(s.sideId) === String(sideId));
-    state.screen = 'start';
+    Object.assign(state, { screen: 'form', step: 1, editing: false });   // 태블릿은 비회원: 측 선택 후 바로 입력
     resetIdle(); render();
   },
   social(provider) {
@@ -463,7 +463,7 @@ const actions = {
 
   prev() {
     if (state.editing) { Object.assign(state, { step: 5, editing: false }); return render(); }
-    if (state.step === 1) { state.screen = 'start'; return render(); }
+    if (state.step === 1) { state.screen = 'side'; return render(); }   // 1단계에서 이전 → 측 선택으로
     state.step -= 1; render();
   },
   async next() {
