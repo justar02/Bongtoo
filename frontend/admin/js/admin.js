@@ -19,7 +19,7 @@ const store = createStore({
   eventId: null,
   event: null,           // 행사 상세 (EventService.detail 의 event)
   sides: [],
-  view: 'dashboard',     // dashboard | guests | verify | tickets | settings
+  view: 'dashboard',     // dashboard | guests | verify | tickets | photos | settings
   stats: null,           // { total, bySide, byChannel, ticket }
   guests: [],            // 하객 전체 (목록 화면에서 걸러 보기)
   filters: { q: '', channel: '', side: '', relation: '', pay: '', verified: '' },
@@ -44,6 +44,7 @@ const PANEL_TITLE = {
   guests: '하객을<br>찾고 관리하세요.',
   verify: '봉투 번호로<br>바로 대조해요.',
   tickets: '식권 수령을<br>한눈에 확인해요.',
+  photos: '결혼식 사진을<br>모아 보고 받아요.',
   settings: '행사 준비를<br>한곳에서 끝내요.',
 };
 
@@ -57,9 +58,9 @@ function render(s) {
   const key = `${s.view}:${s.eventId}`;
   if (content.dataset.view !== key) {
     content.dataset.view = key;
-    content.innerHTML = { dashboard: dashboardSkeleton, guests: guestsSkeleton, verify: verifySkeleton, tickets: ticketsSkeleton, settings: settingsSkeleton }[s.view](s);
+    content.innerHTML = { dashboard: dashboardSkeleton, guests: guestsSkeleton, verify: verifySkeleton, tickets: ticketsSkeleton, photos: photosSkeleton, settings: settingsSkeleton }[s.view](s);
   }
-  ({ dashboard: updateDashboard, guests: updateGuests, verify: updateVerify, tickets: updateTickets, settings: updateSettings })[s.view](s);
+  ({ dashboard: updateDashboard, guests: updateGuests, verify: updateVerify, tickets: updateTickets, photos: updatePhotos, settings: updateSettings })[s.view](s);
 }
 
 function renderRail(s) {
@@ -505,6 +506,7 @@ const actions = {
       const { event, sides } = await EventService.detail(eventId);
       store.set({ event, sides });
       await actions.refresh(true);
+      if (S().view === 'photos') photoActions.load();
     } catch (e) { toast(e.message, true); }
     clearInterval(refreshTimer);
     refreshTimer = setInterval(() => actions.refresh(true), CONFIG.AUTO_REFRESH_MS);
@@ -546,7 +548,11 @@ const actions = {
     await actions.refresh(true);
   },
 
-  setView(view) { store.set({ view }); scrollTo(0, 0); },
+  setView(view) {
+    store.set({ view });
+    scrollTo(0, 0);
+    if (view === 'photos') photoActions.load();      // 사진 화면은 열 때 불러오기 (photos.js)
+  },
   setFilter(key, value) { store.set(s => ({ filters: { ...s.filters, [key]: value }, page: 1 })); },
 
   async toggleVerify(no) {
@@ -824,6 +830,13 @@ on(document.body, 'click', '[data-act]', (e, el) => {
     'copy': () => navigator.clipboard?.writeText(v).then(() => toast('주소를 복사했어요')),
     'close-modal': () => closeModal(),
     'logout': () => actions.logout(),
+    // 결혼식 사진 · AI 영상 (photos.js)
+    'photo-refresh': () => photoActions.load(false),
+    'photo-zip': () => photoActions.zip(),
+    'photo-open': () => photoActions.open(Number(v)),
+    'photo-del': () => { e.stopPropagation(); photoActions.remove(Number(v)); },
+    'video-start': () => photoActions.startVideo(),
+    'video-download': () => photoActions.download(PhotoApi.videoUrl(S().eventId)),
   };
   (map[act] || (() => {}))();
 });
@@ -850,16 +863,11 @@ $('#logoutBtn').addEventListener('click', () => actions.logout());
 $('#brandHome').addEventListener('click', () => actions.setView('dashboard'));
 $('#brandHome').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); actions.setView('dashboard'); } });
 
-// 맨 위로 / 맨 아래로: 화면보다 내용이 길 때만 보이기
+// 맨 위로(TOP): 아래로 조금 내려갔을 때만 보이기
 function updateScrollFab() {
-  const long = document.documentElement.scrollHeight > innerHeight + 200;
-  $('#scrollFab').hidden = !long;
+  $('#scrollFab').hidden = scrollY < 300;
 }
-$('#scrollFab').addEventListener('click', e => {
-  const b = e.target.closest('[data-scroll]');
-  if (!b) return;
-  scrollTo({ top: b.dataset.scroll === 'top' ? 0 : document.documentElement.scrollHeight, behavior: 'smooth' });
-});
+$('#scrollFab').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
 addEventListener('scroll', updateScrollFab, { passive: true });
 addEventListener('resize', updateScrollFab);
 new MutationObserver(updateScrollFab).observe($('#content'), { childList: true, subtree: true });

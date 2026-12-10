@@ -16,6 +16,7 @@
     <button class="nav" data-view="guests"><img data-ic="guests" src="../common/assets/images/nav-guests.png" alt="">하객 목록</button>
     <button class="nav" data-view="verify"><img data-ic="verify" src="../common/assets/images/nav-verify.png" alt="">봉투 대조</button>
     <button class="nav" data-view="tickets"><img data-ic="tickets" src="../common/assets/images/nav-tickets.png" alt="">식권</button>
+    <button class="nav" data-view="photos"><img data-ic="photos" src="../common/assets/images/nav-photos.png" alt="">사진·영상</button>
     <button class="nav" id="navCsv"><img src="../common/assets/images/nav-download.png" alt="">정산·CSV</button>
     <button class="nav" data-view="settings"><img data-ic="settings" src="../common/assets/images/nav-settings.png" alt="">행사 설정</button>
     <div class="spacer"></div>
@@ -51,11 +52,23 @@
   </main>
 </div>
 
-<!-- 긴 목록: 맨 위로 / 맨 아래로 -->
+<!-- 긴 목록: 맨 위로 -->
 <div class="scroll-fab" id="scrollFab" hidden>
-  <button type="button" data-scroll="top" title="맨 위로" aria-label="맨 위로"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-  <button type="button" data-scroll="bottom" title="맨 아래로" aria-label="맨 아래로"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button type="button" data-scroll="top" title="맨 위로" aria-label="맨 위로"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg><span>TOP</span></button>
 </div>
+
+<!-- 봉봇: 사진·영상 도우미 챗봇 -->
+<button class="bot-fab" id="botFab" type="button" title="봉봇에게 물어보기" aria-label="봉봇 챗봇 열기">
+  <img src="../common/assets/images/bongbot.png" alt="챗봇">
+</button>
+<section class="bot-panel" id="botPanel" aria-label="봉봇 챗봇">
+  <header><img src="../common/assets/images/bongbot.png" alt=""><div><b>봉봇</b><small>사진·영상 도우미</small></div>
+    <button type="button" id="botClose" aria-label="닫기">×</button></header>
+  <div class="bot-log" id="botLog"></div>
+  <div class="bot-quick" id="botQuick"></div>
+  <form class="bot-form" id="botForm"><input id="botInput" maxlength="200" placeholder="예) 결혼식에서 업로드된 사진 zip으로 줘" autocomplete="off">
+    <button class="btn btn-primary" id="botSend" type="submit">보내기</button></form>
+</section>
 
 <div id="modalRoot"></div>
 <div id="printArea" class="hidden"></div>
@@ -64,6 +77,7 @@
 <script src="../common/js/config.js"></script>
 <script src="../common/js/core.js"></script>
 <script src="../common/js/services.js"></script>
+<script src="js/photos.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>
