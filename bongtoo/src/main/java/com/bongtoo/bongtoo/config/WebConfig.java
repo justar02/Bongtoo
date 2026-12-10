@@ -2,10 +2,24 @@ package com.bongtoo.bongtoo.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
+
+    private final AdminEventInterceptor adminEventInterceptor;
+
+    public WebConfig(AdminEventInterceptor adminEventInterceptor) {
+        this.adminEventInterceptor = adminEventInterceptor;
+    }
+
+    // 관리자 행사 API: 로그인 + 권한(ADMIN 전체 / 신랑·신부 본인 행사) 검사
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(adminEventInterceptor)
+                .addPathPatterns("/api/admin/events/*", "/api/admin/events/*/**");
+    }
 
     // 프론트 화면(다른 포트)에서 우리 API를 부를 수 있게 허락
     @Override

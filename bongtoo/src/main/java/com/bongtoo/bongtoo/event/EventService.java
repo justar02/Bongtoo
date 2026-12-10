@@ -46,11 +46,13 @@ public class EventService {
         return Optional.ofNullable(users.get(0).get("user_id"));
     }
     // 로그인한 관리자의 행사 목록 조회
+    // ADMIN 계정이면 전체 행사, 신랑·신부 계정이면 본인 행사만
     public List<?> findEventsByLoginId(String loginId) {
-        String sql = "SELECT " + EVENT_COLUMNS + """
+        String sql = "SELECT " + EVENT_COLUMNS + ", u.name AS ownerName, u.login_id AS ownerLoginId" + """
                   FROM event e
-                  JOIN users u ON e.owner_id = u.user_id
-                 WHERE u.login_id = ?
+                  JOIN users u  ON e.owner_id = u.user_id
+                  JOIN users me ON me.login_id = ?
+                 WHERE me.role = 'ADMIN' OR u.user_id = me.user_id
                  ORDER BY e.event_at
                 """;
         return jdbc.queryForList(sql, loginId);
@@ -59,11 +61,12 @@ public class EventService {
     public Optional<?> findEventDetail(Long eventId, String loginId) {
         String eventSql = "SELECT " + EVENT_COLUMNS + """
                   FROM event e
-                  JOIN users u ON e.owner_id = u.user_id
+                  JOIN users u  ON e.owner_id = u.user_id
+                  JOIN users me ON me.login_id = ?
                  WHERE e.event_id = ?
-                   AND u.login_id = ?
+                   AND (me.role = 'ADMIN' OR u.user_id = me.user_id)
                 """;
-        var events = jdbc.queryForList(eventSql, eventId, loginId);
+        var events = jdbc.queryForList(eventSql, loginId, eventId);
         if (events.isEmpty()) {
             return Optional.empty();
         }

@@ -81,10 +81,13 @@ public class EventSettingsController {
         if (loginId == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다");
         }
+        // ADMIN 은 모든 행사, 신랑·신부는 본인 행사만
         Integer count = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM event e JOIN users u ON u.user_id = e.owner_id
-                 WHERE e.event_id = ? AND u.login_id = ?
-                """, Integer.class, eventId, loginId.toString());
+                SELECT COUNT(*) FROM event e
+                  JOIN users owner ON owner.user_id = e.owner_id
+                  JOIN users me    ON me.login_id = ?
+                 WHERE e.event_id = ? AND (me.role = 'ADMIN' OR owner.user_id = me.user_id)
+                """, Integer.class, loginId.toString(), eventId);
         if (count == null || count == 0) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "본인 행사만 수정할 수 있습니다");
         }

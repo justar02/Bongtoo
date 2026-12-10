@@ -4,8 +4,12 @@
 -- =====================================================
 USE bongtoo;
 
-INSERT INTO users (login_id, password_hash, name) VALUES
-('owner01', 'BCRYPT_HASH_PLACEHOLDER', '김신랑');
+INSERT INTO users (login_id, password_hash, name, role) VALUES
+('owner01', SHA2('1234', 256), '김신랑', 'OWNER');
+
+-- 운영자 계정 (모든 행사 관리) · 비밀번호 admin1234
+INSERT INTO users (login_id, password_hash, name, role) VALUES
+('admin', SHA2('admin1234', 256), '운영자', 'ADMIN');
 
 INSERT INTO event (owner_id, event_type, title, event_at, venue_name, access_pin_hash, status, checkin_code, meal_ticket_enabled) VALUES
 (1, 'WEDDING', '김신랑♥이신부 결혼식', '2026-12-12 12:00:00', '테스트웨딩홀 그랜드홀', 'BCRYPT_HASH_PLACEHOLDER', 'OPEN', 'Wd7kQ2pX9a', 1);

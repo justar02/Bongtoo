@@ -53,12 +53,12 @@ public class AuthController {
         }
 
         session.setAttribute("LOGIN_USER_ID", request.loginId().trim());
-        session.setAttribute("LOGIN_USER_ROLE", user.getOrDefault("role", "ADMIN"));
+        session.setAttribute("LOGIN_USER_ROLE", String.valueOf(user.getOrDefault("role", "OWNER")));
 
         return ResponseEntity.ok(Map.of(
                 "message", "로그인 성공",
                 "loginId", request.loginId().trim(),
-                "role", user.getOrDefault("role", "ADMIN")
+                "role", String.valueOf(user.getOrDefault("role", "OWNER"))
         ));
     }
 
@@ -80,7 +80,7 @@ public class AuthController {
                 "authenticated", true,
                 "loginId", loginUserId,
                 "name", name,
-                "role", role == null ? "ADMIN" : role
+                "role", role == null ? "OWNER" : role
         ));
     }
 

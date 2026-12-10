@@ -10,6 +10,7 @@ CREATE TABLE users (
     login_id       VARCHAR(50)  NOT NULL COMMENT '로그인 아이디',
     password_hash  VARCHAR(100) NOT NULL COMMENT 'BCrypt 해시 (원문 저장 금지)',
     name           VARCHAR(50)  NOT NULL,
+    role           VARCHAR(10)  NOT NULL DEFAULT 'OWNER' COMMENT 'ADMIN=전체 행사, OWNER=신랑·신부 본인 행사',
     created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id),
     UNIQUE KEY uk_users_login_id (login_id)

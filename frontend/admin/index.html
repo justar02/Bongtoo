@@ -11,7 +11,7 @@
 <div class="app">
   <!-- 왼쪽 아이콘 메뉴 -->
   <nav class="rail">
-    <div class="brand"><div class="logo-circle"><img src="../common/assets/images/logo-mail.png" alt=""></div><b>봉투</b><small>BONGTOO</small></div>
+    <div class="brand" id="brandHome" role="button" tabindex="0" title="대시보드로 이동"><div class="logo-circle"><img src="../common/assets/images/logo-mail.png" alt=""></div><b>봉투</b><small>BONGTOO</small></div>
     <button class="nav" data-view="dashboard"><img data-ic="dashboard" src="../common/assets/images/nav-dashboard.png" alt="">대시보드</button>
     <button class="nav" data-view="guests"><img data-ic="guests" src="../common/assets/images/nav-guests.png" alt="">하객 목록</button>
     <button class="nav" data-view="verify"><img data-ic="verify" src="../common/assets/images/nav-verify.png" alt="">봉투 대조</button>
@@ -49,6 +49,12 @@
     </div>
     <div class="content" id="content"></div>
   </main>
+</div>
+
+<!-- 긴 목록: 맨 위로 / 맨 아래로 -->
+<div class="scroll-fab" id="scrollFab" hidden>
+  <button type="button" data-scroll="top" title="맨 위로" aria-label="맨 위로"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+  <button type="button" data-scroll="bottom" title="맨 아래로" aria-label="맨 아래로"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
 </div>
 
 <div id="modalRoot"></div>

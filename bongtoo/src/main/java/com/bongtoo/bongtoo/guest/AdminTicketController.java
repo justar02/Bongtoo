@@ -93,10 +93,13 @@ public class AdminTicketController {
         if (loginId == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요해요");
         }
+        // ADMIN 은 모든 행사, 신랑·신부는 본인 행사만 → 기록에는 실제로 누른 계정의 user_id
         List<Long> ids = jdbc.queryForList("""
-                SELECT u.user_id FROM event e JOIN users u ON u.user_id = e.owner_id
-                 WHERE e.event_id = ? AND u.login_id = ?
-                """, Long.class, eventId, loginId.toString());
+                SELECT me.user_id FROM event e
+                  JOIN users owner ON owner.user_id = e.owner_id
+                  JOIN users me    ON me.login_id = ?
+                 WHERE e.event_id = ? AND (me.role = 'ADMIN' OR owner.user_id = me.user_id)
+                """, Long.class, loginId.toString(), eventId);
         if (ids.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "내 행사만 관리할 수 있어요");
         }

@@ -81,7 +81,8 @@ function renderPanel(s) {
   $('#evPlace').textContent = e.venueName;
   $('#evSides').textContent = s.sides.map(x => x.label).join(' · ');
   const sel = $('#evSelect');
-  const opts = s.events.map(ev => `<option value="${ev.eventId}" ${ev.eventId === s.eventId ? 'selected' : ''}>${esc(ev.title)}</option>`).join('')
+  const isAdmin = s.me?.role === 'ADMIN';   // 운영자는 모든 행사 → 누구 행사인지 같이 표시
+  const opts = s.events.map(ev => `<option value="${ev.eventId}" ${ev.eventId === s.eventId ? 'selected' : ''}>${esc(ev.title)}${isAdmin && ev.ownerName ? ' · ' + esc(ev.ownerName) : ''}</option>`).join('')
     + `<option value="new">+ 새 행사 만들기</option>`;
   if (sel.innerHTML !== opts) sel.innerHTML = opts;
 
@@ -101,7 +102,7 @@ function renderPanel(s) {
 function renderTopbar(s) {
   const e = s.event;
   const who = s.me ? (s.me.name || s.me.loginId) : '';
-  $('#userName').textContent = who ? `${who} 님` : '';
+  $('#userName').innerHTML = who ? `${esc(who)} 님${s.me.role === 'ADMIN' ? '<span class="role-badge">운영자</span>' : ''}` : '';
   $('#avatar').textContent = who ? who[0].toUpperCase() : '?';
   if (!e) return;
   const when = fmtEventAt(e.eventAt).replace(/^(\d{4})\.(\d{2})\.(\d{2})/, (m, y, mo, d) => `${Number(mo)}월 ${Number(d)}일`);
@@ -844,6 +845,24 @@ on($('#content'), 'input', '[data-ticket-q]', (e, el) => store.set(s => ({ ticke
 $$('.rail [data-view]').forEach(b => b.addEventListener('click', () => actions.setView(b.dataset.view)));
 $('#navCsv').addEventListener('click', () => actions.csv());
 $('#logoutBtn').addEventListener('click', () => actions.logout());
+
+// 왼쪽 위 "봉투" → 대시보드
+$('#brandHome').addEventListener('click', () => actions.setView('dashboard'));
+$('#brandHome').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); actions.setView('dashboard'); } });
+
+// 맨 위로 / 맨 아래로: 화면보다 내용이 길 때만 보이기
+function updateScrollFab() {
+  const long = document.documentElement.scrollHeight > innerHeight + 200;
+  $('#scrollFab').hidden = !long;
+}
+$('#scrollFab').addEventListener('click', e => {
+  const b = e.target.closest('[data-scroll]');
+  if (!b) return;
+  scrollTo({ top: b.dataset.scroll === 'top' ? 0 : document.documentElement.scrollHeight, behavior: 'smooth' });
+});
+addEventListener('scroll', updateScrollFab, { passive: true });
+addEventListener('resize', updateScrollFab);
+new MutationObserver(updateScrollFab).observe($('#content'), { childList: true, subtree: true });
 
 // 행사 바꾸기
 $('#evSelect').addEventListener('change', e => {

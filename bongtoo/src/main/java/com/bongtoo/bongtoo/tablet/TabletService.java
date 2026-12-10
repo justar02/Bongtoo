@@ -176,10 +176,13 @@ public class TabletService {
 
     /** 이 관리자(login_id)가 이 행사의 주인인지 */
     public boolean isOwner(long eventId, String loginId) {
+        // ADMIN 은 모든 행사, 신랑·신부는 본인 행사만
         Integer n = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM event e JOIN users u ON u.user_id = e.owner_id
-                 WHERE e.event_id = ? AND u.login_id = ?
-                """, Integer.class, eventId, loginId);
+                SELECT COUNT(*) FROM event e
+                  JOIN users owner ON owner.user_id = e.owner_id
+                  JOIN users me    ON me.login_id = ?
+                 WHERE e.event_id = ? AND (me.role = 'ADMIN' OR owner.user_id = me.user_id)
+                """, Integer.class, loginId, eventId);
         return n != null && n > 0;
     }
 
