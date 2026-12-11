@@ -13,15 +13,18 @@ const store = createStore({
   event: null,
   sides: [],
   affiliations: [],        // 자주 쓰는 소속 (서버: 이 행사에서 2명 이상 쓴 소속)
-  view: 'v-start',        // v-start | v-form | v-done
+  view: 'v-start',        // v-start | v-form | v-done | v-photo
+  photo: { items: [], uploading: false, uploader: '', total: null, back: 'v-start' },   // 결혼식 사진 올리기
   loadError: null,         // { title, message }
   form: { sideId: null, name: '', relation: '', etc: '', affiliation: '', phone: '', amount: 0, payMethod: 'CASH', mealCount: 1, agree: false },
   formError: '',
+  nameCheck: null,         // 이름 검사 결과 { name, verdict, stage, message, suggestion, confirmed, loading }
   submitting: false,
   receipt: null,           // 완료 화면 데이터 (서버 status 응답)
 });
 const S = () => store.get();
 const setForm = patch => store.set(s => ({ form: { ...s.form, ...patch }, formError: '' }));
+const setPhoto = patch => store.set(s => ({ photo: { ...s.photo, ...patch } }));
 const isWedding = () => S().event?.eventType === 'WEDDING';
 const mealOn = () => isOn(S().event?.mealTicketEnabled);
 const canCheckin = () => S().event && S().event.status === 'OPEN' && isOn(S().event.qrCheckinEnabled);
@@ -29,13 +32,15 @@ let pollTimer = null;
 
 /* ===================== 2. 화면 그리기 ===================== */
 function render(s) {
-  ['v-start', 'v-form', 'v-done'].forEach(v => $('#' + v).classList.toggle('hidden', v !== s.view || !!s.loadError));
+  ['v-start', 'v-form', 'v-done', 'v-photo'].forEach(v => $('#' + v).classList.toggle('hidden', v !== s.view || !!s.loadError));
   $('#bottom').classList.toggle('hidden', s.view !== 'v-form' || !!s.loadError);
+  $('#photoBottom').classList.toggle('hidden', s.view !== 'v-photo' || !!s.loadError);
   renderEventCard(s);
   if (s.loadError) return;
   if (s.view === 'v-start') renderStart(s);
   if (s.view === 'v-form') renderForm(s);
   if (s.view === 'v-done') renderDone(s);
+  if (s.view === 'v-photo') renderPhoto(s);
 }
 
 function renderEventCard(s) {
@@ -67,7 +72,7 @@ function renderStart(s) {
 function renderForm(s) {
   const f = s.form;
   $('#sideSeg').innerHTML = s.sides.map(sd => `<button data-act="side" data-value="${sd.sideId}" class="${sd.sideId === f.sideId ? 'on' : ''}">${esc(sd.label)}</button>`).join('');
-  sync('#fName', f.name); sync('#fEtc', f.etc); sync('#fAffil', f.affiliation); sync('#fPhone', f.phone);
+  sync('#fName', f.name); renderNameHint(s); sync('#fEtc', f.etc); sync('#fAffil', f.affiliation); sync('#fPhone', f.phone);
   $$('#fRel .chip').forEach(b => b.classList.toggle('on', b.dataset.value === f.relation));
   $('#fEtc').classList.toggle('hidden', f.relation !== '기타');
 
@@ -109,7 +114,61 @@ function renderDone(s) {
     + '<br>이 화면 주소를 저장해 두면 언제든 다시 볼 수 있어요.';
 }
 
+/** 결혼식 사진 올리기 화면 */
+function renderPhoto(s) {
+  const p = s.photo;
+  if (p.total != null) { $('#phCount').textContent = `지금까지 사진 ${p.total.toLocaleString()}장이 모였어요`; $('#phCount').classList.remove('hidden'); }
+  sync('#phName', p.uploader);
+  const label = { wait: '', busy: '…', done: '✓', fail: '!' };
+  $('#phGrid').innerHTML = p.items.map((it, i) => `
+    <div class="it ${it.status}">
+      <img src="${it.url}" alt="">
+      ${it.status === 'wait' && !p.uploading ? `<button class="x" data-act="photo-remove" data-value="${i}" aria-label="빼기">×</button>` : ''}
+      ${label[it.status] ? `<span class="st">${label[it.status]}</span>` : ''}
+    </div>`).join('');
+  const done = p.items.filter(x => x.status === 'done').length;
+  const fail = p.items.filter(x => x.status === 'fail').length;
+  const wait = p.items.filter(x => x.status === 'wait').length;
+  $('#phBar').classList.toggle('hidden', !p.uploading && done + fail === 0);
+  $('#phBar i').style.width = p.items.length ? `${Math.round((done + fail) / p.items.length * 100)}%` : '0';
+  $('#phMsg').innerHTML = p.uploading ? `사진을 올리는 중이에요 · ${done + fail} / ${p.items.length}`
+    : done && !wait ? `<b style="color:var(--green)">사진 ${done}장을 신랑·신부에게 보냈어요. 감사합니다!</b>${fail ? `<br><span style="color:var(--red)">${fail}장은 올리지 못했어요. ${esc(p.lastError || '')}</span>` : ''}`
+    : fail && !wait ? `<span style="color:var(--red)">${esc(p.lastError || '올리지 못했어요')}</span>` : '';
+  $('#phPick').classList.toggle('hidden', p.uploading);
+  const btn = $('#phUploadBtn');
+  btn.disabled = p.uploading || wait === 0;
+  btn.textContent = p.uploading ? '올리는 중…' : wait ? `사진 ${wait}장 올리기` : (done ? '사진 더 고르기' : '사진을 골라 주세요');
+  btn.dataset.act = !p.uploading && !wait && done ? 'photo-pick' : 'photo-upload';
+  if (!p.uploading && !wait && done) btn.disabled = false;
+}
+
 function sync(sel, v) { const el = $(sel); if (document.activeElement !== el && el.value !== v) el.value = v; }
+
+/** 이름 칸 아래 안내: 차단(빨강) · 확인 필요(노랑) · 확인됨(초록) */
+function renderNameHint(s) {
+  const c = s.nameCheck, box = $('#fNameHint'), input = $('#fName');
+  const cur = s.form.name.trim();
+  const show = c && c.name === cur && cur;
+  input.classList.toggle('bad', !!(show && c.verdict === 'BLOCK'));
+  input.classList.toggle('warn', !!(show && c.verdict === 'CHECK' && !c.confirmed));
+  if (!show) { box.className = 'name-hint hidden'; box.innerHTML = ''; return; }
+  const by = c.stage === 'AI' ? '<small>AI가 이름을 확인했어요</small>' : '';
+  if (c.loading) {
+    box.className = 'name-hint loading';
+    box.innerHTML = '<span class="ic" style="background:var(--primary)">…</span><div>이름을 확인하는 중이에요</div>';
+  } else if (c.verdict === 'BLOCK') {
+    box.className = 'name-hint block';
+    box.innerHTML = `<span class="ic">!</span><div>${esc(c.message)}${by}</div>`;
+  } else if (c.verdict === 'CHECK' && !c.confirmed) {
+    box.className = 'name-hint check';
+    box.innerHTML = `<span class="ic">?</span><div>${esc(c.message)}${by}
+      <div class="btns">${c.suggestion ? `<button class="main" data-act="name-use" data-value="${esc(c.suggestion)}">'${esc(c.suggestion)}'(으)로 바꾸기</button>` : ''}
+      <button data-act="name-confirm">입력한 이름이 맞아요</button></div></div>`;
+  } else {
+    box.className = 'name-hint ok';
+    box.innerHTML = '<span class="ic">✓</span><div>이름을 확인했어요</div>';
+  }
+}
 
 function validateForm(f) {
   if (!f.name.trim()) return '성함을 입력해 주세요';
@@ -163,14 +222,45 @@ const actions = {
       const me = await KakaoService.me();
       if (me.nickname) setForm({ name: me.nickname });
       toast(me.nickname ? `카카오 로그인 완료 · ${me.nickname} 님 이름을 채웠어요` : '카카오 로그인 완료');
+      if (me.nickname) setTimeout(() => actions.checkName(), 300);       // 카카오 별명이면 바로 안내
     } catch (e) { toast('카카오 정보를 불러오지 못했어요. 직접 입력해 주세요.', true); }
     actions.startGuest();
   },
+
+  /** 이름 검사: 1단계 규칙 → 애매하면 2단계 AI (서버) */
+  async checkName() {
+    const name = S().form.name.trim();
+    if (!name) { store.set({ nameCheck: null }); return null; }
+    const prev = S().nameCheck;
+    if (prev && prev.name === name && !prev.loading) return prev;         // 같은 이름은 다시 묻지 않음
+    store.set({ nameCheck: { name, loading: true } });
+    let res;
+    try {
+      res = { name, ...(await NameCheckApi.check(name)) };
+    } catch (e) {
+      res = { name, verdict: 'CHECK', stage: 'LIMIT', message: '실명이 맞는지 한 번 더 확인해 주세요' };   // 검사 서버 오류여도 접수는 가능
+    }
+    if (S().form.name.trim() === name) store.set({ nameCheck: res });     // 그사이 이름을 고쳤으면 버림
+    return res;
+  },
+  useSuggestedName(v) { setForm({ name: v }); actions.checkName(); },
+  confirmName() { const c = S().nameCheck; if (c) store.set({ nameCheck: { ...c, confirmed: true } }); },
 
   async submit() {
     const s = S(), f = s.form;
     const err = validateForm(f);
     if (err) { store.set({ formError: err }); return toast(err, true); }
+    // 이름 검사: 차단이면 못 넘어가고, 확인 필요면 "맞아요"를 눌러야 넘어감
+    const nc = await actions.checkName();
+    if (nc && nc.verdict === 'BLOCK') {
+      store.set({ formError: nc.message }); $('#fName').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return toast(nc.message, true);
+    }
+    if (nc && nc.verdict === 'CHECK' && !S().nameCheck?.confirmed) {
+      const msg = '성함을 한 번 확인해 주세요';
+      store.set({ formError: msg }); $('#fName').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return toast(msg, true);
+    }
     store.set({ submitting: true });
     try {
       const { viewToken } = await CheckinService.submit(s.code, {
@@ -196,6 +286,63 @@ const actions = {
     await actions.refreshDone(token);
     clearInterval(pollTimer);
     pollTimer = setInterval(() => actions.refreshDone(token), CONFIG.CHECKIN_POLL_MS);
+  },
+
+  // ---------- 결혼식 사진 ----------
+  async openPhoto() {
+    const s = S();
+    store.set({ view: 'v-photo', photo: { ...s.photo, back: s.view === 'v-photo' ? s.photo.back : s.view,
+      uploader: s.photo.uploader || s.receipt?.name || s.form.name || '' } });
+    scrollTo(0, 0);
+    try { const { count } = await PhotoApi.publicCount(s.code); setPhoto({ total: count }); } catch (e) { /* 개수는 못 불러와도 됨 */ }
+  },
+  photoBack() { store.set({ view: S().photo.back || 'v-start' }); scrollTo(0, 0); },
+
+  addPhotos(files) {
+    const p = S().photo;
+    const room = 30 - p.items.filter(x => x.status !== 'done').length;
+    const list = [...files].filter(f => f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+    if (list.length > room) toast(`한 번에 30장까지 올릴 수 있어요. 앞의 ${Math.max(0, room)}장만 담았어요.`, true);
+    const add = list.slice(0, Math.max(0, room)).map(file => ({ file, url: URL.createObjectURL(file), status: 'wait' }));
+    setPhoto({ items: [...p.items.filter(x => x.status !== 'done'), ...add], lastError: '' });
+  },
+  removePhoto(i) {
+    const items = [...S().photo.items];
+    const [it] = items.splice(i, 1);
+    if (it) URL.revokeObjectURL(it.url);
+    setPhoto({ items });
+  },
+
+  /** 두 장씩 동시에: 휴대폰에서 줄이기 → 서버로 보내기 */
+  async uploadPhotos() {
+    const s = S();
+    if (s.photo.uploading) return;
+    setPhoto({ uploading: true, lastError: '' });
+    const uploader = s.photo.uploader.trim();
+    const queue = s.photo.items.map((it, i) => i).filter(i => s.photo.items[i].status === 'wait');
+    const mark = (i, status, err) => store.set(st => {
+      const items = st.photo.items.map((x, k) => (k === i ? { ...x, status } : x));
+      return { photo: { ...st.photo, items, lastError: err || st.photo.lastError } };
+    });
+    const work = async () => {
+      while (queue.length) {
+        const i = queue.shift();
+        mark(i, 'busy');
+        try {
+          const blob = await shrinkImage(S().photo.items[i].file);
+          await PhotoApi.upload(s.code, blob, uploader);
+          mark(i, 'done');
+        } catch (e) {
+          mark(i, 'fail', e.message);
+          if (e.status === 409) queue.length = 0;     // 사진이 가득 찬 경우 더 보내지 않음
+        }
+      }
+    };
+    await Promise.all([work(), work()]);
+    setPhoto({ uploading: false });
+    try { const { count } = await PhotoApi.publicCount(s.code); setPhoto({ total: count }); } catch (e) { /* 무시 */ }
+    const ok = S().photo.items.filter(x => x.status === 'done').length;
+    if (ok) toast(`사진 ${ok}장을 보냈어요. 감사합니다!`);
   },
 
   /** 5초마다 식권 지급 여부 확인 → 지급되면 "식권 수령 완료"로 바뀜 */
@@ -225,6 +372,13 @@ on(root, 'click', '[data-act]', (e, el) => {
     'pay': () => setForm({ payMethod: v }),
     'meal': () => setForm({ mealCount: Number(v) }),
     'submit': () => actions.submit(),
+    'photo': () => actions.openPhoto(),
+    'photo-back': () => actions.photoBack(),
+    'photo-remove': () => actions.removePhoto(Number(v)),
+    'photo-upload': () => actions.uploadPhotos(),
+    'photo-pick': () => $('#phInput').click(),
+    'name-use': () => actions.useSuggestedName(v),
+    'name-confirm': () => actions.confirmName(),
   }[el.dataset.act] || (() => {}))();
 });
 on(root, 'input', '[data-field]', (e, el) => {
@@ -232,12 +386,17 @@ on(root, 'input', '[data-field]', (e, el) => {
   if (el.dataset.field === 'phone') { v = v.replace(/[^\d]/g, '').slice(0, 11); el.value = v; }
   setForm({ [el.dataset.field]: v });
 });
+// 이름 칸에서 나가면 검사 (입력 중에는 안내를 지움)
+$('#fName').addEventListener('blur', () => actions.checkName());
+$('#fName').addEventListener('input', e => { if (S().nameCheck && S().nameCheck.name !== e.target.value.trim()) store.set({ nameCheck: null }); });
 $('#fAmtCustom').addEventListener('input', e => {
   const n = Number(e.target.value.replace(/[^\d]/g, ''));
   e.target.value = n ? won(n) : '';
   setForm({ amount: n });
 });
 $('#fAgree').addEventListener('change', e => setForm({ agree: e.target.checked }));
+$('#phInput').addEventListener('change', e => { actions.addPhotos(e.target.files); e.target.value = ''; });
+$('#phName').addEventListener('input', e => setPhoto({ uploader: e.target.value }));
 
 /* ===================== 시작 ===================== */
 store.subscribe(render);

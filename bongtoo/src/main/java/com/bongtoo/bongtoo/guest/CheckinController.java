@@ -59,6 +59,11 @@ public class CheckinController {
         if ("기타".equals(req.relation()) && (req.relationDetail() == null || req.relationDetail().isBlank())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "관계를 직접 입력해 주세요");
         }
+        // 이름 1단계 규칙 검사 (ㅋㅋㅋ, 🐶, 1234 같은 값은 서버에서도 막기 · AI 판별은 화면에서)
+        com.bongtoo.bongtoo.namecheck.NameRules.Result nameRule = com.bongtoo.bongtoo.namecheck.NameRules.check(req.name());
+        if (nameRule.verdict() == com.bongtoo.bongtoo.namecheck.NameRules.Verdict.BLOCK) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, nameRule.reason());
+        }
 
         // ① QR 코드로 행사 찾고 잠그기 (접수 중 + QR 접수 허용인 행사만)
         List<Map<String, Object>> rows = jdbc.queryForList("""

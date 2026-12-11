@@ -65,3 +65,63 @@ const KakaoService = {
   me: () => http('/api/auth/kakao/me').then(r => r.data),                        // { kakaoId, nickname }
   logout: () => http('/api/auth/kakao/logout', { method: 'POST' }).catch(() => {}),
 };
+
+/* ---------- 결혼식 사진 · AI 웨딩 영상 · 봉봇 (/api/pic) ---------- */
+const PhotoApi = {
+  /** 하객: 사진 한 장 올리기 (휴대폰에서 2560px JPEG 로 줄인 뒤 보냄) */
+  async upload(checkinCode, blob, uploader) {
+    const fd = new FormData();
+    fd.append('file', blob, 'photo.jpg');
+    if (uploader) fd.append('uploader', uploader);
+    let res;
+    try {
+      res = await fetch(`${CONFIG.API_BASE}/api/pic/upload/${encodeURIComponent(checkinCode)}`, { method: 'POST', body: fd, credentials: 'include' });
+    } catch (e) {
+      throw new ApiError(0, '서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.');
+    }
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(res.status, (json && json.message) || `올리지 못했어요 (${res.status})`);
+    return json.data;
+  },
+  publicCount: checkinCode => http(`/api/pic/public/${encodeURIComponent(checkinCode)}`).then(r => r.data),
+
+  /** 신랑·신부 / 운영자 */
+  list: eventId => http(`/api/pic/events/${eventId}/photos`).then(r => r.data),
+  remove: (eventId, photoId) => http(`/api/pic/events/${eventId}/photos/${photoId}`, { method: 'DELETE' }),
+  imageUrl: (eventId, photoId, thumb) => `${CONFIG.API_BASE}/api/pic/events/${eventId}/photos/${photoId}${thumb ? '?thumb=1' : ''}`,
+  zipUrl: eventId => `${CONFIG.API_BASE}/api/pic/events/${eventId}/zip`,
+  videoStart: eventId => http(`/api/pic/events/${eventId}/video`, { method: 'POST' }).then(r => r.data),
+  videoStatus: eventId => http(`/api/pic/events/${eventId}/video`).then(r => r.data),
+  videoUrl: (eventId, inline) => `${CONFIG.API_BASE}/api/pic/events/${eventId}/video/file${inline ? '?inline=1' : ''}`,
+  chat: (eventId, message) => http(`/api/pic/events/${eventId}/chat`, { method: 'POST', body: { message } }).then(r => r.data),
+};
+
+/** 휴대폰 사진 → 긴 변 maxSide 의 JPEG Blob (아이폰 HEIC 도 브라우저가 읽어서 JPEG 로 바꿔 줌, 위치 정보는 빠짐) */
+async function shrinkImage(file, maxSide = 2560, quality = 0.85) {
+  let src;
+  try {
+    src = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch (e) {
+    src = await new Promise((ok, fail) => {          // 오래된 브라우저
+      const im = new Image();
+      im.onload = () => ok(im);
+      im.onerror = () => fail(new Error('사진을 읽을 수 없어요'));
+      im.src = URL.createObjectURL(file);
+    });
+  }
+  const w = src.width, h = src.height;
+  const k = Math.min(1, maxSide / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(src, 0, 0, c.width, c.height);
+  if (src.close) src.close();
+  return new Promise((ok, fail) => c.toBlob(b => (b ? ok(b) : fail(new Error('사진을 바꾸지 못했어요'))), 'image/jpeg', quality));
+}
+
+/* ---------- 하객 이름 검사 (1단계 규칙 → 애매하면 2단계 AI) ---------- */
+const NameCheckApi = {
+  /** → { verdict: 'OK'|'BLOCK'|'CHECK', stage: 'RULE'|'AI'|'LIMIT', message, suggestion } */
+  check: name => http('/api/public/name-check', { method: 'POST', body: { name } }).then(r => r.data),
+};

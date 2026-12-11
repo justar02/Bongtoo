@@ -77,6 +77,43 @@
   .status.ok { background: var(--green-soft); color: var(--green); }
   .status.plain { background: var(--primary-soft); color: var(--primary); }
   .done .note { margin-top: 14px; font-size: 12px; color: var(--gray); line-height: 1.6; }
+
+  /* 이름 검사 (별명·이상한 이름 안내) */
+  .m-input.bad { border-color: var(--red); background: #FFF6F6; }
+  .m-input.warn { border-color: #E0A100; background: #FFFBEF; }
+  .name-hint { margin-top: 8px; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5; display: flex; gap: 8px; align-items: flex-start; }
+  .name-hint .ic { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #fff; margin-top: 1px; }
+  .name-hint.block { background: #FFF1F1; color: #B42318; } .name-hint.block .ic { background: var(--red); }
+  .name-hint.check { background: #FFF8E1; color: #7A5600; } .name-hint.check .ic { background: #E0A100; }
+  .name-hint.ok { background: #EAF7F0; color: #146C43; padding: 7px 12px; } .name-hint.ok .ic { background: var(--green); }
+  .name-hint.loading { background: var(--primary-soft); color: var(--primary); }
+  .name-hint .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .name-hint .btns button { height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid currentColor; background: #fff; color: inherit; font-size: 12px; font-weight: 800; }
+  .name-hint .btns button.main { background: #7A5600; border-color: #7A5600; color: #fff; }
+  .name-hint small { display: block; font-size: 11px; opacity: .75; margin-top: 2px; }
+
+  /* 결혼식 사진 */
+  .cam { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; margin-right: 8px; flex: none; }
+  .photo-entry { display: flex; align-items: center; justify-content: center; width: 100%; height: 52px; margin-top: 12px; border-radius: 14px; border: 1.5px dashed var(--primary-line); background: #fff; color: var(--primary); font-size: 15px; font-weight: 800; }
+  .photo-invite { margin-top: 18px; background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 18px; text-align: left; }
+  .photo-invite b { font-size: 16px; } .photo-invite p { font-size: 12px; color: var(--gray); margin-top: 4px; line-height: 1.5; }
+  .photo-invite .photo-entry { border-style: solid; background: var(--primary-soft); }
+  .ph-back { display: inline-flex; align-items: center; gap: 4px; margin-top: 18px; font-size: 13px; color: var(--gray); background: none; border: 0; padding: 0; }
+  .ph-back img { width: 16px; }
+  .ph-count { display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: 800; }
+  .ph-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; margin-top: 16px; height: 150px; border-radius: 20px; border: 2px dashed var(--primary-line); background: #fff; color: var(--primary); font-weight: 800; font-size: 16px; cursor: pointer; }
+  .ph-pick .cam { width: 34px; height: 34px; margin: 0; }
+  .ph-pick small { color: var(--gray); font-weight: 500; font-size: 12px; }
+  .ph-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 14px; }
+  .ph-grid .it { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #E9ECF5; }
+  .ph-grid .it img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph-grid .it .st { position: absolute; inset: auto 6px 6px auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; font-size: 11px; font-weight: 800; display: grid; place-items: center; background: rgba(0,0,0,.55); color: #fff; }
+  .ph-grid .it.done .st { background: var(--green); } .ph-grid .it.fail .st { background: var(--red); }
+  .ph-grid .it.busy::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.45); }
+  .ph-grid .it .x { position: absolute; top: 5px; right: 5px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 14px; line-height: 24px; padding: 0; }
+  .ph-bar { height: 8px; border-radius: 4px; background: var(--line-2); overflow: hidden; margin-top: 14px; }
+  .ph-bar i { display: block; height: 100%; background: var(--primary); width: 0; transition: width .3s; }
+  .ph-msg { font-size: 13px; margin-top: 8px; color: var(--text); text-align: center; }
 </style>
 </head>
 <body>
@@ -104,6 +141,7 @@
       <button class="btn btn-google" data-act="social" data-value="GOOGLE"><b class="g">G</b>Google로 시작</button>
       <button class="btn btn-plain" id="guestBtn" data-act="guest">회원가입 없이 바로 입력</button>
     </div>
+    <button class="photo-entry" data-act="photo"><svg class="cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>결혼식 사진만 올리기</button>
     <ol class="steps">
       <li><b>1</b>줄 서는 동안 이 화면에서 접수를 끝내요</li>
       <li><b>2</b>접수 번호(5001번부터)가 화면에 나와요</li>
@@ -121,7 +159,8 @@
 
     <div class="sec" id="sideSec"><span class="label">어느 쪽 하객이신가요? <span class="req">*</span></span><div class="seg" id="sideSeg"></div></div>
     <div class="sec"><span class="label">성함 <span class="req">*</span></span>
-      <input class="input m-input" id="fName" data-field="name" maxlength="50" placeholder="이름 또는 단체명 (예: OO팀 일동)"></div>
+      <input class="input m-input" id="fName" data-field="name" maxlength="50" placeholder="이름 또는 단체명 (예: OO팀 일동)">
+      <div class="name-hint hidden" id="fNameHint"></div></div>
     <div class="sec"><span class="label">관계 <span class="req">*</span></span>
       <div class="chips rel" id="fRel">
         <button class="chip" data-act="relation" data-value="친척">친척</button><button class="chip" data-act="relation" data-value="지인">지인</button>
@@ -165,10 +204,31 @@
       <div class="status wait" id="dStatus">접수대에서 이 화면을 보여주세요</div>
     </div>
     <p class="note" id="dNote"></p>
+    <div class="photo-invite">
+      <b>오늘 찍은 사진을 나눠 주세요</b>
+      <p>올려 주신 사진은 신랑·신부에게만 전달돼요. 사진을 모아 AI 웨딩 영상도 만들어요.</p>
+      <button class="photo-entry" data-act="photo"><svg class="cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>결혼식 사진 올리기</button>
+    </div>
+  </section>
+
+  <!-- ④ 결혼식 사진 올리기 -->
+  <section id="v-photo" class="hidden">
+    <button class="ph-back" data-act="photo-back"><img src="../common/assets/images/chevron-left-gray.png" alt="">돌아가기</button>
+    <h2 class="m-h2" style="margin-top:10px">결혼식 사진을 <span class="blue">나눠 주세요</span></h2>
+    <p class="m-desc">올린 사진은 신랑·신부만 볼 수 있어요. 한 번에 30장까지 고를 수 있어요.</p>
+    <span class="ph-count hidden" id="phCount"></span>
+    <div class="sec"><span class="label">올리는 분 <span class="muted" style="font-weight:500;font-size:12px">선택 · 누가 보낸 사진인지 알려 드려요</span></span>
+      <input class="input m-input" id="phName" maxlength="30" placeholder="이름 (비워도 돼요)"></div>
+    <label class="ph-pick" id="phPick"><svg class="cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>사진 고르기<small>앨범에서 여러 장을 한 번에 고를 수 있어요</small>
+      <input type="file" id="phInput" accept="image/*" multiple hidden></label>
+    <div class="ph-grid" id="phGrid"></div>
+    <div class="ph-bar hidden" id="phBar"><i></i></div>
+    <p class="ph-msg" id="phMsg"></p>
   </section>
 </div>
 
 <div class="m-bottom hidden" id="bottom"><button class="btn btn-primary" id="submitBtn" data-act="submit">접수하기</button></div>
+<div class="m-bottom hidden" id="photoBottom"><button class="btn btn-primary" id="phUploadBtn" data-act="photo-upload">사진 올리기</button></div>
 
 <script src="../common/js/vendor/qrcode.js"></script>
 <script src="../common/js/config.js"></script>
