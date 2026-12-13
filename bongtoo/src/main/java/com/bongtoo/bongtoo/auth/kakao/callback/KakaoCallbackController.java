@@ -34,7 +34,9 @@ import java.util.UUID;
 public class KakaoCallbackController {
 
     // 로그인 후 돌아갈 수 있는 주소 (아무 사이트로나 보내지 않도록 허용 목록으로 제한)
-    private static final Set<String> RETURN_HOSTS = Set.of("localhost", "127.0.0.1", "54.180.121.102");
+    // application(-local).properties 의 auth.return-hosts 로 바꿀 수 있어요 (쉼표로 구분)
+    @Value("${auth.return-hosts:localhost,127.0.0.1,54.180.121.102}")
+    private String[] RETURN_HOSTS;
 
     private final RestTemplate restTemplate = new RestTemplate();
 
@@ -193,7 +195,7 @@ public class KakaoCallbackController {
         try {
             URI uri = URI.create(returnTo);
             return ("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))
-                    && RETURN_HOSTS.contains(uri.getHost());
+                    && java.util.Arrays.stream(RETURN_HOSTS).map(String::trim).anyMatch(h -> h.equalsIgnoreCase(uri.getHost()));
         } catch (IllegalArgumentException e) {
             return false;
         }

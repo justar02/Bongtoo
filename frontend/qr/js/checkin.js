@@ -195,22 +195,19 @@ const actions = {
     }
     if (param('r')) return actions.openDone(param('r'));
     if (param('kakao')) actions.afterKakao(param('kakao'));
+    if (param('google')) actions.afterGoogle(param('google'));
+    if (param('naver')) actions.afterNaver(param('naver'));
   },
 
   startGuest() { store.set({ view: 'v-form' }); scrollTo(0, 0); setTimeout(() => $('#fName').focus(), 100); },
 
   startSocial(provider) {
-    // 카카오: 서버(/api/auth/kakao/login)로 이동 → 카카오 로그인·동의 → 이 화면으로 돌아옴(?kakao=ok)
-    if (provider === 'KAKAO') {
-      const back = new URL(location.href);
-      back.searchParams.delete('kakao');
-      location.href = KakaoService.loginUrl(back.toString());
-      return;
-    }
-    // TODO: 네이버·구글도 같은 방식으로 서버 API 가 생기면 연결
-    const label = { NAVER: '네이버', GOOGLE: 'Google' }[provider];
-    toast(`${label} 간편 로그인은 준비 중이에요. 바로 입력으로 진행할게요.`);
-    actions.startGuest();
+    // 카카오·구글·네이버: 서버(/api/auth/…/login)로 이동 → 로그인·동의 → 이 화면으로 돌아옴(?kakao=ok 등)
+    const service = { KAKAO: KakaoService, GOOGLE: GoogleService, NAVER: NaverService }[provider];
+    if (!service) return actions.startGuest();
+    const back = new URL(location.href);
+    ['kakao', 'google', 'naver'].forEach(k => back.searchParams.delete(k));
+    location.href = service.loginUrl(back.toString());
   },
 
   /** 카카오 로그인에서 돌아왔을 때: 닉네임으로 이름 칸 채우고 입력 화면으로 */
@@ -224,6 +221,22 @@ const actions = {
       toast(me.nickname ? `카카오 로그인 완료 · ${me.nickname} 님 이름을 채웠어요` : '카카오 로그인 완료');
       if (me.nickname) setTimeout(() => actions.checkName(), 300);       // 카카오 별명이면 바로 안내
     } catch (e) { toast('카카오 정보를 불러오지 못했어요. 직접 입력해 주세요.', true); }
+    actions.startGuest();
+  },
+
+  /** 구글·네이버 로그인에서 돌아왔을 때: 계정 이름으로 이름 칸 채우고 입력 화면으로 */
+  afterGoogle(result) { return actions.afterSocial('google', '구글', GoogleService, result); },
+  afterNaver(result) { return actions.afterSocial('naver', '네이버', NaverService, result); },
+  async afterSocial(key, label, service, result) {
+    const u = new URL(location.href); u.searchParams.delete(key);
+    history.replaceState(null, '', u);                         // 새로고침해도 다시 처리하지 않게
+    if (result !== 'ok') { toast(`${label} 로그인을 하지 못했어요. 직접 입력해 주세요.`, true); return actions.startGuest(); }
+    try {
+      const me = await service.me();
+      if (me.name) setForm({ name: me.name });
+      toast(me.name ? `${label} 로그인 완료 · ${me.name} 님 이름을 채웠어요` : `${label} 로그인 완료`);
+      if (me.name) setTimeout(() => actions.checkName(), 300);           // 이름이 이상하면 바로 안내
+    } catch (e) { toast(`${label} 정보를 불러오지 못했어요. 직접 입력해 주세요.`, true); }
     actions.startGuest();
   },
 
@@ -271,7 +284,9 @@ const actions = {
       });
       const u = new URL(location.href); u.searchParams.set('r', viewToken);
       history.replaceState(null, '', u);                       // 새로고침해도 완료 화면 유지
-      KakaoService.logout();                                   // 접수가 끝나면 카카오 정보는 지움
+      KakaoService.logout();                                   // 접수가 끝나면 카카오·구글·네이버 정보는 지움
+      GoogleService.logout();
+      NaverService.logout();
       store.set({ submitting: false });
       actions.openDone(viewToken);
     } catch (e) {

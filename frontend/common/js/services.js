@@ -66,6 +66,18 @@ const KakaoService = {
   logout: () => http('/api/auth/kakao/logout', { method: 'POST' }).catch(() => {}),
 };
 
+const GoogleService = {
+  loginUrl: returnTo => `${CONFIG.API_BASE}/api/auth/google/login?returnTo=${encodeURIComponent(returnTo)}`,
+  me: () => http('/api/auth/google/me').then(r => r.data),                       // { name }
+  logout: () => http('/api/auth/google/logout', { method: 'POST' }).catch(() => {}),
+};
+
+const NaverService = {
+  loginUrl: returnTo => `${CONFIG.API_BASE}/api/auth/naver/login?returnTo=${encodeURIComponent(returnTo)}`,
+  me: () => http('/api/auth/naver/me').then(r => r.data),                        // { name }
+  logout: () => http('/api/auth/naver/logout', { method: 'POST' }).catch(() => {}),
+};
+
 /* ---------- 결혼식 사진 · 봉봇 (/api/pic) ---------- */
 const PhotoApi = {
   /** 하객: 사진 한 장 올리기 (휴대폰에서 2560px JPEG 로 줄인 뒤 보냄) */
