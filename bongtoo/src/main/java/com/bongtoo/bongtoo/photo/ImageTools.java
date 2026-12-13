@@ -18,7 +18,7 @@ import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
 
-/** 사진 줄이기·JPEG 저장·품질 분석 (외부 라이브러리 없이 자바 기본 기능만) */
+/** 사진 줄이기·JPEG 저장 (외부 라이브러리 없이 자바 기본 기능만) */
 public final class ImageTools {
 
     private ImageTools() { }
@@ -94,67 +94,5 @@ public final class ImageTools {
             writer.dispose();
         }
         return bos.toByteArray();
-    }
-
-    // ==================== AI 영상용 사진 분석 ====================
-
-    /** 사진 한 장의 품질 점수 */
-    public record Quality(double sharpness, double brightness, long hash) { }
-
-    /**
-     * - sharpness  : 선명도 (라플라시안 분산, 흐리면 작음)
-     * - brightness : 평균 밝기 0~255 (너무 어둡거나 하얗게 날아간 사진 찾기)
-     * - hash       : 비슷한 사진 찾기용 64비트 지문 (dHash)
-     */
-    public static Quality analyze(BufferedImage img) {
-        BufferedImage small = fit(img, 320);
-        int w = small.getWidth(), h = small.getHeight();
-        double[][] g = new double[h][w];
-        double sum = 0;
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int rgb = small.getRGB(x, y);
-                double v = 0.299 * ((rgb >> 16) & 255) + 0.587 * ((rgb >> 8) & 255) + 0.114 * (rgb & 255);
-                g[y][x] = v;
-                sum += v;
-            }
-        }
-        double mean = 0, sq = 0;
-        int n = 0;
-        for (int y = 1; y < h - 1; y++) {
-            for (int x = 1; x < w - 1; x++) {
-                double lap = g[y - 1][x] + g[y + 1][x] + g[y][x - 1] + g[y][x + 1] - 4 * g[y][x];
-                mean += lap;
-                sq += lap * lap;
-                n++;
-            }
-        }
-        double sharp = 0;
-        if (n > 0) {
-            mean /= n;
-            sharp = sq / n - mean * mean;
-        }
-        return new Quality(sharp, sum / (w * h), dHash(small));
-    }
-
-    private static long dHash(BufferedImage img) {
-        BufferedImage s = draw(img, 9, 8);
-        long hash = 0;
-        for (int y = 0; y < 8; y++) {
-            for (int x = 0; x < 8; x++) {
-                int la = luma(s.getRGB(x, y)), lb = luma(s.getRGB(x + 1, y));
-                hash = (hash << 1) | (la > lb ? 1 : 0);
-            }
-        }
-        return hash;
-    }
-
-    private static int luma(int rgb) {
-        return (int) (0.299 * ((rgb >> 16) & 255) + 0.587 * ((rgb >> 8) & 255) + 0.114 * (rgb & 255));
-    }
-
-    /** 두 지문이 몇 비트 다른지 (작을수록 비슷한 사진, 6 이하면 거의 같은 장면) */
-    public static int distance(long a, long b) {
-        return Long.bitCount(a ^ b);
     }
 }

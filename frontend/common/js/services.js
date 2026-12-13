@@ -66,7 +66,7 @@ const KakaoService = {
   logout: () => http('/api/auth/kakao/logout', { method: 'POST' }).catch(() => {}),
 };
 
-/* ---------- 결혼식 사진 · AI 웨딩 영상 · 봉봇 (/api/pic) ---------- */
+/* ---------- 결혼식 사진 · 봉봇 (/api/pic) ---------- */
 const PhotoApi = {
   /** 하객: 사진 한 장 올리기 (휴대폰에서 2560px JPEG 로 줄인 뒤 보냄) */
   async upload(checkinCode, blob, uploader) {
@@ -88,11 +88,9 @@ const PhotoApi = {
   /** 신랑·신부 / 운영자 */
   list: eventId => http(`/api/pic/events/${eventId}/photos`).then(r => r.data),
   remove: (eventId, photoId) => http(`/api/pic/events/${eventId}/photos/${photoId}`, { method: 'DELETE' }),
+  removeMany: (eventId, photoIds) => http(`/api/pic/events/${eventId}/photos/delete`, { method: 'POST', body: { photoIds } }).then(r => r.data),
   imageUrl: (eventId, photoId, thumb) => `${CONFIG.API_BASE}/api/pic/events/${eventId}/photos/${photoId}${thumb ? '?thumb=1' : ''}`,
   zipUrl: eventId => `${CONFIG.API_BASE}/api/pic/events/${eventId}/zip`,
-  videoStart: eventId => http(`/api/pic/events/${eventId}/video`, { method: 'POST' }).then(r => r.data),
-  videoStatus: eventId => http(`/api/pic/events/${eventId}/video`).then(r => r.data),
-  videoUrl: (eventId, inline) => `${CONFIG.API_BASE}/api/pic/events/${eventId}/video/file${inline ? '?inline=1' : ''}`,
   chat: (eventId, message) => http(`/api/pic/events/${eventId}/chat`, { method: 'POST', body: { message } }).then(r => r.data),
 };
 

@@ -130,7 +130,7 @@ public class PhotoService {
                 """, eventId);
     }
 
-    /** 영상 만들기·ZIP 용 (저장소 key 포함) */
+    /** ZIP 용 (저장소 key 포함) */
     public List<Map<String, Object>> listWithKeys(long eventId) {
         return jdbc.queryForList("""
                 SELECT photo_id AS photoId, storage_key AS storageKey, thumb_key AS thumbKey,
@@ -166,6 +166,29 @@ public class PhotoService {
         jdbc.update("DELETE FROM event_photo WHERE event_id = ? AND photo_id = ?", eventId, photoId);
         storage.delete(key);
         storage.delete(thumbKey);
+    }
+
+    /** 여러 장 한 번에 지우기 (관리자 화면에서 선택 삭제) → 실제로 지운 장수 */
+    public int deleteMany(long eventId, List<Long> photoIds) {
+        if (photoIds == null || photoIds.isEmpty()) return 0;
+        if (photoIds.size() > 500) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "한 번에 500장까지 지울 수 있어요");
+        }
+        String marks = String.join(",", java.util.Collections.nCopies(photoIds.size(), "?"));
+        Object[] args = new Object[photoIds.size() + 1];
+        args[0] = eventId;
+        for (int i = 0; i < photoIds.size(); i++) args[i + 1] = photoIds.get(i);
+
+        // 이 행사의 사진만 골라서 (남의 행사 사진 번호를 섞어 보내도 지워지지 않음)
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT photo_id, storage_key, thumb_key FROM event_photo WHERE event_id = ? AND photo_id IN (" + marks + ")", args);
+        if (rows.isEmpty()) return 0;
+        jdbc.update("DELETE FROM event_photo WHERE event_id = ? AND photo_id IN (" + marks + ")", args);
+        for (Map<String, Object> r : rows) {
+            storage.delete(r.get("storage_key").toString());
+            storage.delete(r.get("thumb_key").toString());
+        }
+        return rows.size();
     }
 
     /** 사진 전체를 ZIP 으로 묶어서 바로 내려보내기 (서버에 임시 파일 안 만듦) */

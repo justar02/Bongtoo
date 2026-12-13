@@ -830,13 +830,15 @@ on(document.body, 'click', '[data-act]', (e, el) => {
     'copy': () => navigator.clipboard?.writeText(v).then(() => toast('주소를 복사했어요')),
     'close-modal': () => closeModal(),
     'logout': () => actions.logout(),
-    // 결혼식 사진 · AI 영상 (photos.js)
+    // 결혼식 사진 (photos.js)
     'photo-refresh': () => photoActions.load(false),
     'photo-zip': () => photoActions.zip(),
-    'photo-open': () => photoActions.open(Number(v)),
+    'photo-open': () => photoActions.open(Number(v), e.shiftKey),
+    'photo-select': () => { e.stopPropagation(); photoActions.toggle(Number(v), e.shiftKey); },
+    'photo-select-all': () => photoActions.selectAll(),
+    'photo-select-clear': () => photoActions.clearSelection(),
+    'photo-del-selected': () => photoActions.removeSelected(),
     'photo-del': () => { e.stopPropagation(); photoActions.remove(Number(v)); },
-    'video-start': () => photoActions.startVideo(),
-    'video-download': () => photoActions.download(PhotoApi.videoUrl(S().eventId)),
   };
   (map[act] || (() => {}))();
 });

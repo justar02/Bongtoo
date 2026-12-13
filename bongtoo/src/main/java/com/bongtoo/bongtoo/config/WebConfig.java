@@ -19,7 +19,7 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(adminEventInterceptor)
                 .addPathPatterns("/api/admin/events/*", "/api/admin/events/*/**",
-                        "/api/pic/events/*/**");          // 사진·영상·챗봇 (신랑·신부는 내 결혼식만)
+                        "/api/pic/events/*/**");          // 사진·챗봇 (신랑·신부는 내 결혼식만)
     }
 
     // 프론트 화면(다른 포트)에서 우리 API를 부를 수 있게 허락
