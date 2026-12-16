@@ -226,7 +226,7 @@ const thanksActions = {
       if (T().history !== null) thanksActions.openHistory();
       if (!silent) toast('새로고침했어요');
     } catch (e) {
-      toast(e.status === 500 ? '감사 문자 표를 찾을 수 없어요. DB에 10번 SQL을 실행했는지 확인해 주세요.' : e.message, true);
+      toast(e.status === 500 ? '감사 문자 정보를 불러오지 못했어요 (서버 오류). 서버 로그(app.log)를 확인해 주세요.' : e.message, true);
       thanksStore.set({ data: { guests: [], notEligible: 0, socialNoAgree: 0, mode: 'TEST', eventTitle: S().event?.title || '', photoCount: 0 } });
     }
   },

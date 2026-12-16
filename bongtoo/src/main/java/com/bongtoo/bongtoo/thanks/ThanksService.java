@@ -43,7 +43,8 @@ public class ThanksService {
         this.sms = sms;
     }
 
-    private static final String ELIGIBLE = """
+    // 앞뒤에 공백을 꼭 둬요 ("WHERE" + ELIGIBLE 로 이어 붙이기 때문)
+    private static final String ELIGIBLE = " " + """
             g.event_id = ? AND g.deleted_at IS NULL
               AND g.login_provider IS NOT NULL AND g.thanks_agree = 1
               AND g.phone IS NOT NULL AND g.phone <> ''
