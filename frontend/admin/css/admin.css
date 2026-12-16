@@ -465,3 +465,33 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .mc-counter b { font-size: 18px; width: 40px; }
 .mc-note { margin: 10px 2px 14px; font-size: 12.5px; color: var(--text); line-height: 1.5; }
 .mc-note.warn { color: #8A6205; background: var(--gold-soft); padding: 10px 12px; border-radius: 10px; font-weight: 700; }
+
+/* 장소 · 주소 검색 (place.js) */
+.addr-row { display: flex; gap: 8px; }
+.addr-row .input { flex: 1; min-width: 0; }
+.addr-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 0 14px; }
+.addr-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.place-back { z-index: 600; }
+.place-modal { width: 560px; max-width: calc(100vw - 32px); height: min(640px, calc(100vh - 48px)); display: flex; flex-direction: column; }
+.pl-tabs { display: flex; gap: 6px; padding: 4px 28px 12px; border-bottom: 1px solid var(--line); }
+.pl-tabs button { height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--gray); background: #F3F5FA; }
+.pl-tabs button.on { background: var(--primary); color: #fff; }
+.pl-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 28px 22px; }
+.pl-pane[hidden] { display: none; }
+.pl-search { display: flex; gap: 8px; }
+.pl-search .input { flex: 1; }
+.pl-result { flex: 1; min-height: 0; overflow-y: auto; margin-top: 12px; }
+.pl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pl-item { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; transition: border-color .12s, background .12s; }
+.pl-item:hover, .pl-item:focus-visible { border-color: var(--primary-line); background: var(--primary-soft); }
+.pl-name { font-size: 14px; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pl-name em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--primary); background: var(--primary-tint); border-radius: 5px; padding: 1px 6px; }
+.pl-addr { font-size: 12.5px; color: var(--text); display: flex; gap: 6px; }
+.pl-addr.sub { color: var(--gray); font-size: 12px; }
+.pl-addr b { flex: none; font-size: 10.5px; font-weight: 800; color: var(--gray); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; height: 17px; display: inline-grid; place-items: center; }
+.pl-hint { font-size: 13px; color: var(--gray); text-align: center; padding: 28px 10px; line-height: 1.6; }
+.pl-hint.err { color: var(--red); padding-bottom: 6px; }
+.pl-hint .btn { margin: 0 auto; }
+.pl-src { font-size: 10.5px; color: var(--gray); text-align: right; margin-top: 8px; }
+.link-btn { color: var(--primary); font-weight: 700; text-decoration: underline; }
+.pl-post { flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }

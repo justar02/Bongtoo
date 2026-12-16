@@ -425,7 +425,7 @@ function settingsSkeleton(s) {
           <div class="field"><label for="stTitle">행사명 <span class="req">*</span></label><input class="input" id="stTitle" value="${esc(e.title)}" ${lockAttr}></div>
           <div class="field"><label for="stAt">일시 <span class="req">*</span></label><div class="input-icon"><img class="ic ic-sm" src="${img('calendar-navy')}" alt=""><input class="input" id="stAt" type="datetime-local" value="${esc(at)}" ${lockAttr}></div></div>
           <div class="field"><label for="stPlace">장소 <span class="req">*</span></label><div class="input-icon"><img class="ic ic-sm" src="${img('pin-navy')}" alt=""><input class="input" id="stPlace" value="${esc(e.venueName)}" ${lockAttr}></div></div>
-          <div class="field"><label for="stAddr">주소</label><input class="input" id="stAddr" value="${esc(e.venueAddress || '')}" placeholder="${infoLocked ? '' : '선택 입력'}" ${lockAttr}></div>
+          <div class="field"><label for="stAddr">주소</label><div class="addr-row"><input class="input" id="stAddr" value="${esc(e.venueAddress || '')}" placeholder="${infoLocked ? '' : '주소 검색으로 도로명 주소 넣기'}" ${lockAttr}>${infoLocked ? '' : `<button type="button" class="btn btn-line addr-btn" data-act="place-search" data-value="#stPlace|#stAddr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>주소 검색</button>`}</div></div>
         </div>
       </div>
       <div class="box">
@@ -827,7 +827,7 @@ function openNewEvent() {
         <div class="field full"><label>행사명 <span class="req">*</span></label><input class="input" id="nTitle" placeholder="예: 김신랑 ♥ 이신부 결혼식"></div>
         <div class="field"><label>일시 <span class="req">*</span></label><input class="input" id="nAt" type="datetime-local"></div>
         <div class="field"><label>장소 <span class="req">*</span></label><input class="input" id="nPlace" placeholder="예: 테스트웨딩홀 그랜드홀"></div>
-        <div class="field"><label>주소</label><input class="input" id="nAddr" placeholder="선택 입력"></div>
+        <div class="field"><label>주소</label><div class="addr-row"><input class="input" id="nAddr" placeholder="주소 검색으로 넣기"><button type="button" class="btn btn-line addr-btn" data-act="place-search" data-value="#nPlace|#nAddr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>검색</button></div></div>
         <div class="field"><label>태블릿 입장 PIN <span class="req">*</span></label><input class="input" id="nPin" inputmode="numeric" maxlength="6" placeholder="숫자 4~6자리"></div>
       </div></div>
       <div class="modal-foot">${S().events.length ? '<button class="btn btn-line" data-act="close-modal">취소</button>' : '<button class="btn btn-line" data-act="logout">로그아웃</button>'}
@@ -882,6 +882,7 @@ on(document.body, 'click', '[data-act]', (e, el) => {
     'ticket-qty': () => openMealChange(Number(v)),
     'set-status': () => actions.setStatus(v),
     'save-settings': () => actions.saveSettings(),
+    'place-search': () => { const [pl, ad] = v.split('|'); pickPlaceInto(pl, ad); },   // place.js
     'print': () => actions.printBanners(),
     'copy': () => navigator.clipboard?.writeText(v).then(() => toast('주소를 복사했어요')),
     'close-modal': () => closeModal(),

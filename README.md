@@ -54,6 +54,7 @@
 | 봉봇 | 사진·통계 관련 질문에 답하는 키워드 기반 도우미 (AI 아님) |
 | 감사 문자 | 동의한 하객에게 문자 + **하객별 감사 카드 링크** 발송(예약 가능). 카드에서 사진 보기·선택 다운로드 (사진 공개는 기본 OFF) |
 | 행사 설정 | 식권 사용 여부, 입장 PIN 등. **행사명·일시·장소·주소는 운영자(ADMIN)만 수정** |
+| 장소 · 주소 검색 | 식장 이름(카카오 장소 검색) 또는 도로명 주소(우편번호 서비스)로 찾아 장소·주소 자동 입력 |
 | 태블릿 연결 | 태블릿 화면의 QR을 관리자 휴대폰으로 찍어 승인하거나, 입장 PIN으로 연결 |
 | 알림 (상단 종) | 운영자·신랑·신부가 금액 정정 · 삭제 · 수동 추가 · 식권 수량 · 행사 설정 · 접수 상태를 바꾸면 같은 행사의 다른 계정에 알림 (안 읽은 수 표시, 누르면 해당 하객·설정으로 이동) |
 | 프로필 메뉴 | 오른쪽 위 이름 → 행사 설정 · 로그아웃 |
@@ -171,13 +172,16 @@ Bongtoo/
 spring.datasource.username=bongtoo_app
 spring.datasource.password=********
 
-# 카카오 · 네이버 간편 로그인
+# 카카오 · 네이버 간편 로그인 (카카오 client-id = REST API 키, 장소 검색에도 같이 사용)
 kakao.auth.client-id=...
 kakao.auth.client-secret=...
 kakao.auth.redirect-uri=http://localhost:8080/api/auth/kakao/callback
 naver.auth.client-id=...
 naver.auth.client-secret=...
 naver.auth.redirect-uri=http://localhost:8080/api/auth/naver/callback
+
+# (선택) 장소 검색에 다른 카카오 REST API 키를 쓸 때만. 카카오 개발자 콘솔에서 카카오맵 사용 설정 ON 필요
+# kakao.local.rest-key=...
 
 # 구글 간편 로그인 (내 PC에서만 켬, EC2에는 넣지 않음)
 google.auth.enabled=true
@@ -205,6 +209,7 @@ thanks.card.base-url=            # 비우면 관리자가 접속한 서버 주�
 | 설정 | 기본값 | 설명 |
 |---|---|---|
 | `spring.profiles.active` | `local` | `application-local.properties`를 함께 읽음 |
+| `spring.datasource.hikari.connection-init-sql` | `SET time_zone = '+09:00'` | DB 시각(`NOW()`)을 서버 시간대와 상관없이 한국 시간으로 |
 | `photo.storage` | `local` | `local`이면 `./uploads`에 저장 |
 | `thanks.sms.provider` | `none` | 테스트 모드: 발송 기록만 남고 문자는 안 나감 |
 | `google.auth.enabled` | `false` | 꺼져 있으면 QR 화면에서 "준비 중" 안내 |
@@ -250,6 +255,7 @@ thanks.card.base-url=            # 비우면 관리자가 접속한 서버 주�
 | 통계 · 정산 | `GET /api/admin/events/{id}/stats`, `/stats/channel`, `/export` | CSV |
 | 태블릿 승인 | `POST /api/admin/tablet/approve` | 관리자 휴대폰 |
 | 감사 문자 | `/api/admin/events/{id}/thanks/**` (`send · cancel · history · polish · photo-public`) | |
+| 장소 검색 | `GET /api/admin/places?q=식장이름` | 로그인 필요, 카카오 로컬 API |
 | 감사 카드 | `GET /api/public/thanks/{token}`, `/photos`, `/zip?ids=` | 토큰으로만 접근 |
 | 사진 · 봉봇 | `/api/pic/events/{id}/photos · zip?ids= · chat`, `POST /api/pic/upload/{checkinCode}` | |
 
@@ -286,6 +292,7 @@ nohup java -jar build/libs/bongtoo-0.0.1-SNAPSHOT.jar > app.log 2>&1 &
 
 - DB 구조가 바뀐 경우 새 `DB/` 스크립트를 먼저 실행합니다.
 - 화면 파일도 빌드에 포함되므로 **화면만 고쳐도 다시 빌드 · 재시작**해야 반영됩니다.
+- 시각은 코드에서 한국 시간(KST)으로 고정합니다. (Java 기본 시간대 + DB 연결마다 `time_zone=+09:00`)
 - 보안 그룹: 8080(서비스) 공개, SSH(22)는 내 IP만, MySQL(3306)은 외부에 열지 않습니다.
 
 ---
