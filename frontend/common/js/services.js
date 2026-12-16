@@ -67,6 +67,14 @@ const KakaoService = {
   logout: () => http('/api/auth/kakao/logout', { method: 'POST' }).catch(() => {}),
 };
 
+/* 구글 간편 로그인: 내 PC(localhost)에서만 켜져요 (EC2 는 IP·http 라서 구글이 허용하지 않음) */
+const GoogleService = {
+  status: () => http('/api/auth/google/status').then(r => !!r.data.enabled).catch(() => false),   // 켜져 있는지
+  loginUrl: returnTo => `${CONFIG.API_BASE}/api/auth/google/login?returnTo=${encodeURIComponent(returnTo)}`,
+  me: () => http('/api/auth/google/me').then(r => r.data),                       // { name }
+  logout: () => http('/api/auth/google/logout', { method: 'POST' }).catch(() => {}),
+};
+
 const NaverService = {
   loginUrl: returnTo => `${CONFIG.API_BASE}/api/auth/naver/login?returnTo=${encodeURIComponent(returnTo)}`,
   me: () => http('/api/auth/naver/me').then(r => r.data),                        // { name }

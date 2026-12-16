@@ -637,12 +637,21 @@ document.addEventListener('pointerdown', () => {
 document.addEventListener('keydown', resetIdle, true);
 
 /* --- 태블릿 화면 크기에 맞춰 1024×768 무대를 확대·축소 --- */
-function fitStage() {
-  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;   // 키보드가 올라와도 화면이 작아지지 않게
-  const k = Math.min(innerWidth / 1024, innerHeight / 768);
+let fitW = 0, fitH = 0;
+function fitStage(force) {
+  const w = document.documentElement.clientWidth || innerWidth;
+  const h = document.documentElement.clientHeight || innerHeight;
+  const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+  // 키보드만 올라온 경우(폭은 그대로, 높이만 줄어듦)는 화면을 줄이지 않음. 회전 등은 그대로 반영
+  if (typing && force !== true && w === fitW && h < fitH) return;
+  fitW = w; fitH = h;
+  const k = Math.min(w / 1024, h / 768);
   document.documentElement.style.setProperty('--k', k);
 }
-addEventListener('resize', fitStage);
+addEventListener('resize', () => fitStage());
+addEventListener('orientationchange', () => setTimeout(() => fitStage(true), 300));   // 아이패드 회전 후 크기가 늦게 바뀌는 경우
+addEventListener('pageshow', () => fitStage(true));
+document.addEventListener('focusout', () => setTimeout(() => fitStage(true), 300));   // 키보드 내려간 뒤 다시 맞춤
 
 /* ===================== 시작 ===================== */
 fitStage();

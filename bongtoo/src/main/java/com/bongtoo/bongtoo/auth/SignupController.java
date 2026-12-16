@@ -52,7 +52,7 @@ public class SignupController {
                 loginId, sha256(pw), req.name().trim());
 
         session.setAttribute("LOGIN_USER_ID", loginId);
-        session.setAttribute("LOGIN_USER_ROLE", "ADMIN");
+        session.setAttribute("LOGIN_USER_ROLE", "OWNER");   // 회원가입한 계정은 신랑·신부(OWNER). 운영자(ADMIN)는 DB에서만 지정
         return Map.of("data", Map.of("loginId", loginId, "name", req.name().trim()));
     }
 

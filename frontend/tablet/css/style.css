@@ -19,10 +19,11 @@ img { display: block; }
 em { font-style: normal; color: var(--primary); }
 
 /* ---------- 무대 ---------- */
-.viewport { position: fixed; inset: 0; display: grid; place-items: center; }
+/* 무대(1024×768)를 화면 정가운데에 두고 화면 크기에 맞춰 축소·확대 (아이패드 세로/주소창 있어도 안 잘리게) */
+.viewport { position: fixed; inset: 0; overflow: hidden; }
 .stage {
-  position: relative; width: 1024px; height: 768px; overflow: hidden; background: var(--bg);
-  transform: scale(var(--k)); transform-origin: center; display: flex; flex-direction: column;
+  position: absolute; left: 50%; top: 50%; width: 1024px; height: 768px; overflow: hidden; background: var(--bg);
+  transform: translate(-50%, -50%) scale(var(--k)); transform-origin: center; display: flex; flex-direction: column;
 }
 .deco { position: absolute; border-radius: 50%; pointer-events: none; }
 .deco.d1 { width: 520px; height: 520px; right: -170px; top: -200px; background: #E9ECF8; }

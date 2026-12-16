@@ -200,20 +200,22 @@ const actions = {
     if (param('r')) return actions.openDone(param('r'));
     if (param('kakao')) actions.afterKakao(param('kakao'));
     if (param('naver')) actions.afterNaver(param('naver'));
+    if (param('google')) actions.afterGoogle(param('google'));
   },
 
   startGuest() { store.set({ view: 'v-form' }); scrollTo(0, 0); setTimeout(() => $('#fName').focus(), 100); },
 
-  startSocial(provider) {
-    // 카카오·네이버: 서버(/api/auth/…/login)로 이동 → 로그인·동의 → 이 화면으로 돌아옴(?kakao=ok / ?naver=ok)
-    const service = { KAKAO: KakaoService, NAVER: NaverService }[provider];
-    if (!service) {
-      // 구글: 서버 주소가 IP·http 라서 구글 로그인을 쓸 수 없어요 (도메인 + HTTPS 가 생기면 다시 연결)
+  async startSocial(provider) {
+    // 카카오·네이버·구글: 서버(/api/auth/…/login)로 이동 → 로그인·동의 → 이 화면으로 돌아옴(?kakao=ok 등)
+    const service = { KAKAO: KakaoService, NAVER: NaverService, GOOGLE: GoogleService }[provider];
+    if (!service) return actions.startGuest();
+    // 구글은 내 PC(localhost)에서 설정을 켰을 때만 동작 · EC2(IP·http)에서는 꺼져 있어서 안내 후 바로 입력
+    if (provider === 'GOOGLE' && !(await GoogleService.status())) {
       toast('Google 간편 로그인은 준비 중이에요. 바로 입력으로 진행할게요.');
       return actions.startGuest();
     }
     const back = new URL(location.href);
-    ['kakao', 'naver'].forEach(k => back.searchParams.delete(k));
+    ['kakao', 'naver', 'google'].forEach(k => back.searchParams.delete(k));
     location.href = service.loginUrl(back.toString());
   },
 
@@ -234,13 +236,15 @@ const actions = {
 
   /** 네이버 로그인에서 돌아왔을 때: 계정 이름으로 이름 칸 채우고 입력 화면으로 */
   afterNaver(result) { return actions.afterSocial('naver', '네이버', NaverService, result); },
+  afterGoogle(result) { return actions.afterSocial('google', '구글', GoogleService, result); },
   async afterSocial(key, label, service, result) {
     const u = new URL(location.href); u.searchParams.delete(key);
     history.replaceState(null, '', u);                         // 새로고침해도 다시 처리하지 않게
     if (result !== 'ok') { toast(`${label} 로그인을 하지 못했어요. 직접 입력해 주세요.`, true); return actions.startGuest(); }
     try {
       const me = await service.me();
-      store.set({ social: key.toUpperCase() });
+      // 감사 문자는 카카오·네이버 하객만 (구글은 이름 채우기만)
+      store.set({ social: key === 'google' ? null : key.toUpperCase() });
       if (me.name) setForm({ name: me.name });
       toast(me.name ? `${label} 로그인 완료 · ${me.name} 님 이름을 채웠어요` : `${label} 로그인 완료`);
       if (me.name) setTimeout(() => actions.checkName(), 300);           // 이름이 이상하면 바로 안내
@@ -295,6 +299,7 @@ const actions = {
       history.replaceState(null, '', u);                       // 새로고침해도 완료 화면 유지
       KakaoService.logout();                                   // 접수가 끝나면 카카오·네이버 정보는 지움
       NaverService.logout();
+      GoogleService.logout();
       store.set({ submitting: false });
       actions.openDone(viewToken);
     } catch (e) {

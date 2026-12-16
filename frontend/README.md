@@ -29,9 +29,13 @@ frontend/
 │  ├─ css/style.css
 │  └─ js/config.js · api.js · app.js     (태블릿 전용 설정·API — 데모 모드 포함)
 │
-└─ qr/                        ── [하객 QR 웹] 휴대폰 ──
-   ├─ index.html              QR 접수 → 완료(#5001~) · 식권 상태 자동 갱신
-   └─ js/checkin.js
+├─ qr/                        ── [하객 QR 웹] 휴대폰 ──
+│  ├─ index.html              QR 접수 → 완료(#5001~) · 식권 상태 자동 갱신
+│  └─ js/checkin.js
+│
+└─ thanks/                    ── [감사 카드] 휴대폰 ──
+   ├─ index.html              하객별 감사 카드 · 사진 보기 · 선택/전체 ZIP
+   └─ js/thanks-card.js
 ```
 
 화면별 JS 는 모두 같은 순서예요: **1. 상태 → 2. 화면 그리기 → 3. 동작(서버 호출) → 4. 이벤트 연결**
@@ -46,6 +50,7 @@ frontend/
 | 태블릿 연결 승인 | `frontend/admin/approve.html?code=4821` | 관리자 휴대폰 |
 | 접수대 태블릿 | `frontend/tablet/index.html?code=행사코드` (`?mock=1` → 데모) | 태블릿 |
 | 하객 QR 접수 | `frontend/qr/index.html?code=행사코드&s=1` (s: 1 신랑측, 2 신부측) | 휴대폰 |
+| 감사 카드 | `frontend/thanks/index.html?t=카드토큰` | 휴대폰 |
 
 ## 실행 방법
 
@@ -63,7 +68,9 @@ frontend/
 | 하객 목록 · 조회 · 통계 · 대조 · 정정 · 삭제 · 수동 추가 · CSV | 연동 완료 |
 | 태블릿 연결(승인 코드 · 입장 PIN) · 접수 · 도우미 식권 지급 | 연동 완료 (`/api/tablet/**`, `/api/admin/tablet/approve`) |
 | QR 접수 · 완료 화면 상태 | 연동 완료 |
-| 카카오·네이버·구글 간편 로그인 | **준비 중** — 버튼만 있고 누르면 바로 입력으로 넘어가요. QR: `qr/js/checkin.js` 의 `actions.startSocial`, 태블릿: `tablet/js/app.js` 의 `actions.social` |
+| 카카오·네이버 간편 로그인 | 연동 완료 (`/api/auth/kakao/**`, `/api/auth/naver/**`) |
+| 구글 간편 로그인 | 로컬(localhost)에서만 동작 — `google.auth.enabled=true` 일 때. 꺼져 있으면 "준비 중" 안내 |
+| 감사 문자 · 감사 카드 · 식권 수량 변경 · 사진 ZIP | 연동 완료 |
 
 ## 이미지 이름표 (common/assets/images)
 

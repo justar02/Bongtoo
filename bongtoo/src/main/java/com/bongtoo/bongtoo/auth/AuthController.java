@@ -75,7 +75,10 @@ public class AuthController {
         String name = jdbcTemplate.queryForList("SELECT name FROM users WHERE login_id = ?",
                         String.class, loginUserId.toString())
                 .stream().findFirst().orElse(loginUserId.toString());
-        Object role = session.getAttribute("LOGIN_USER_ROLE");
+        // 권한은 세션 값이 아니라 DB(users.role) 기준 (가입 직후·권한 변경 후에도 정확하게)
+        Object role = jdbcTemplate.queryForList("SELECT role FROM users WHERE login_id = ?",
+                        String.class, loginUserId.toString())
+                .stream().findFirst().map(r -> (Object) r).orElse(session.getAttribute("LOGIN_USER_ROLE"));
         return ResponseEntity.ok(Map.of(
                 "authenticated", true,
                 "loginId", loginUserId,
