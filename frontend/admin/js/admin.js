@@ -406,7 +406,8 @@ function updateVerify(s) {
 function settingsSkeleton(s) {
   const e = s.event;
   const at = String(e.eventAt || '').replace(' ', 'T').slice(0, 16);
-  const atLocked = s.me?.role !== 'ADMIN';   // 예식 일시는 운영자(ADMIN)만 바꿀 수 있어요 (서버도 다시 확인)
+  const infoLocked = s.me?.role !== 'ADMIN';   // 행사 정보(행사명·일시·장소·주소)는 운영자(ADMIN)만 바꿀 수 있어요 (서버도 다시 확인)
+  const lockAttr = infoLocked ? 'disabled aria-describedby="stInfoHelp"' : '';
   const kioskUrl = pageUrl('../tablet/index.html', { code: e.checkinCode });
   return `
   <div class="head"><div><h1>행사 설정</h1><p>행사 정보 · 측 · 접수 상태 · 입장 PIN · 식권 · QR 배너</p></div>
@@ -417,14 +418,14 @@ function settingsSkeleton(s) {
   <div class="settings">
     <div style="display:grid;gap:16px">
       <div class="box">
-        <div class="box-title"><span>행사 정보</span>
+        <div class="box-title"><span>행사 정보${infoLocked ? `<span class="lock-tag"><img class="ic ic-sm" src="${img('lock-navy')}" alt="">운영자만 수정</span>` : ''}</span>
           <div class="seg" style="width:200px"><button class="${e.eventType === 'WEDDING' ? 'on' : ''}" disabled>결혼식</button><button class="${e.eventType === 'FUNERAL' ? 'on' : ''}" disabled>장례식</button></div></div>
+        ${infoLocked ? '<p class="help info-lock" id="stInfoHelp"><img class="ic ic-sm" src="' + img('info-gold') + '" alt="">행사명·일시·장소·주소를 바꾸려면 운영자(admin)에게 요청해 주세요</p>' : ''}
         <div class="f-grid">
-          <div class="field"><label>행사명 <span class="req">*</span></label><input class="input" id="stTitle" value="${esc(e.title)}"></div>
-          <div class="field"><label>일시 <span class="req">*</span>${atLocked ? `<span class="lock-tag"><img class="ic ic-sm" src="${img('lock-navy')}" alt="">운영자만 변경</span>` : ''}</label><div class="input-icon"><img class="ic ic-sm" src="${img('calendar-navy')}" alt=""><input class="input" id="stAt" type="datetime-local" value="${esc(at)}" ${atLocked ? 'disabled aria-describedby="stAtHelp"' : ''}></div>
-            ${atLocked ? '<p class="help" id="stAtHelp">예식 일시를 바꾸려면 운영자(admin)에게 요청해 주세요</p>' : ''}</div>
-          <div class="field"><label>장소 <span class="req">*</span></label><div class="input-icon"><img class="ic ic-sm" src="${img('pin-navy')}" alt=""><input class="input" id="stPlace" value="${esc(e.venueName)}"></div></div>
-          <div class="field"><label>주소</label><input class="input" id="stAddr" value="${esc(e.venueAddress || '')}" placeholder="선택 입력"></div>
+          <div class="field"><label for="stTitle">행사명 <span class="req">*</span></label><input class="input" id="stTitle" value="${esc(e.title)}" ${lockAttr}></div>
+          <div class="field"><label for="stAt">일시 <span class="req">*</span></label><div class="input-icon"><img class="ic ic-sm" src="${img('calendar-navy')}" alt=""><input class="input" id="stAt" type="datetime-local" value="${esc(at)}" ${lockAttr}></div></div>
+          <div class="field"><label for="stPlace">장소 <span class="req">*</span></label><div class="input-icon"><img class="ic ic-sm" src="${img('pin-navy')}" alt=""><input class="input" id="stPlace" value="${esc(e.venueName)}" ${lockAttr}></div></div>
+          <div class="field"><label for="stAddr">주소</label><input class="input" id="stAddr" value="${esc(e.venueAddress || '')}" placeholder="${infoLocked ? '' : '선택 입력'}" ${lockAttr}></div>
         </div>
       </div>
       <div class="box">

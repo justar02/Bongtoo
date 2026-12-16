@@ -13,7 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpSession;
 
-// 관리자 행사 설정 화면: 행사 정보 수정, 접수 상태 변경 (본인 행사만 · 예식 일시는 운영자만)
+// 관리자 행사 설정 화면: 행사 정보 수정, 접수 상태 변경 (본인 행사만 · 행사 정보는 운영자만)
 @RestController
 public class EventSettingsController {
 
@@ -45,13 +45,25 @@ public class EventSettingsController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "행사명·일시·장소를 입력해 주세요");
         }
 
-        // 예식 일시는 운영자(ADMIN)만 바꿀 수 있어요. 신랑·신부 계정이 다른 일시를 보내면 거절
+        // 행사 정보(행사명·일시·장소·주소)는 운영자(ADMIN)만 바꿀 수 있어요.
+        // 신랑·신부 계정은 지금 값 그대로 보낸 경우만 통과 (QR 접수 허용·식권 사용은 직접 바꿀 수 있음)
         String newAt = req.eventAt().trim().replace('T', ' ');
         newAt = newAt.length() >= 16 ? newAt.substring(0, 16) : newAt;
-        String oldAt = jdbc.queryForObject(
-                "SELECT DATE_FORMAT(event_at, '%Y-%m-%d %H:%i') FROM event WHERE event_id = ?", String.class, eventId);
-        if (!newAt.equals(oldAt) && !isAdmin(session)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "예식 일시는 운영자(admin)만 바꿀 수 있어요");
+        String newTitle = req.title().trim();
+        String newPlace = req.venueName().trim();
+        String newAddr = isBlank(req.venueAddress()) ? null : req.venueAddress().trim();
+        if (!isAdmin(session)) {
+            Map<String, Object> cur = jdbc.queryForMap("""
+                    SELECT title, DATE_FORMAT(event_at, '%Y-%m-%d %H:%i') AS eventAt, venue_name AS venueName, venue_address AS venueAddress
+                      FROM event WHERE event_id = ?
+                    """, eventId);
+            boolean changed = !java.util.Objects.equals(newTitle, blankToNull(cur.get("title")))
+                    || !newAt.equals(cur.get("eventAt"))
+                    || !java.util.Objects.equals(newPlace, blankToNull(cur.get("venueName")))
+                    || !java.util.Objects.equals(newAddr, blankToNull(cur.get("venueAddress")));
+            if (changed) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "행사 정보(행사명·일시·장소·주소)는 운영자(admin)만 바꿀 수 있어요");
+            }
         }
 
         jdbc.update("""
@@ -60,8 +72,7 @@ public class EventSettingsController {
                        qr_checkin_enabled = ?, meal_ticket_enabled = ?
                  WHERE event_id = ?
                 """,
-                req.title().trim(), newAt, req.venueName().trim(),
-                isBlank(req.venueAddress()) ? null : req.venueAddress().trim(),
+                newTitle, newAt, newPlace, newAddr,
                 Boolean.TRUE.equals(req.qrCheckinEnabled()) ? 1 : 0,
                 Boolean.TRUE.equals(req.mealTicketEnabled()) ? 1 : 0,
                 eventId);
@@ -109,6 +120,10 @@ public class EventSettingsController {
         String role = jdbc.queryForList("SELECT role FROM users WHERE login_id = ?", String.class, loginId.toString())
                 .stream().findFirst().orElse("");
         return "ADMIN".equalsIgnoreCase(role);
+    }
+
+    private static String blankToNull(Object v) {
+        return v == null || v.toString().isBlank() ? null : v.toString().trim();
     }
 
     private boolean isBlank(String s) {

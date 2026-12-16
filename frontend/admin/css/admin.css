@@ -403,10 +403,11 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .th-msg { max-width: 280px; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 @media (max-width: 1280px) { .th-grid { grid-template-columns: 1fr; } }
 
-/* 행사 설정: 운영자만 바꿀 수 있는 칸 */
+/* 행사 설정: 행사 정보는 운영자만 수정 */
 .lock-tag { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; border-radius: 6px; background: #F1F3F8; color: var(--text); font-size: 11px; font-weight: 700; vertical-align: middle; }
 .lock-tag .ic { width: 12px; height: 12px; }
-#stAt:disabled { background: #F5F6FB; color: var(--gray); cursor: not-allowed; }
+#stTitle:disabled, #stAt:disabled, #stPlace:disabled, #stAddr:disabled { background: #F5F6FB; color: #6B7189; cursor: not-allowed; }
+.help.info-lock { margin: -4px 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--gold-soft); color: #8A6205; font-weight: 700; }
 
 /* 식권: 장수 누르면 수량 변경 */
 .tk-qty { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; margin: -4px -8px -4px 0; border-radius: 8px; font: inherit; font-weight: 800; color: var(--navy); }
