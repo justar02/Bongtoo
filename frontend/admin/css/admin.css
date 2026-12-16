@@ -402,3 +402,21 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .th-history { margin-top: 16px; }
 .th-msg { max-width: 280px; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 @media (max-width: 1280px) { .th-grid { grid-template-columns: 1fr; } }
+
+/* 행사 설정: 운영자만 바꿀 수 있는 칸 */
+.lock-tag { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; border-radius: 6px; background: #F1F3F8; color: var(--text); font-size: 11px; font-weight: 700; vertical-align: middle; }
+.lock-tag .ic { width: 12px; height: 12px; }
+#stAt:disabled { background: #F5F6FB; color: var(--gray); cursor: not-allowed; }
+
+/* 식권: 장수 누르면 수량 변경 */
+.tk-qty { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; margin: -4px -8px -4px 0; border-radius: 8px; font: inherit; font-weight: 800; color: var(--navy); }
+.tk-qty .ic { opacity: .55; }
+.tk-qty:hover, .tk-qty:focus-visible { background: var(--primary-soft); color: var(--primary); }
+.tk-qty:hover .ic { opacity: 1; }
+.mc-modal { max-width: 440px; }
+.mc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--bg); }
+.mc-row b { display: block; font-size: 15px; }
+.mc-row small { font-size: 12px; color: var(--text); }
+.mc-counter b { font-size: 18px; width: 40px; }
+.mc-note { margin: 10px 2px 14px; font-size: 12.5px; color: var(--text); line-height: 1.5; }
+.mc-note.warn { color: #8A6205; background: var(--gold-soft); padding: 10px 12px; border-radius: 10px; font-weight: 700; }

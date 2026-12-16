@@ -42,6 +42,7 @@ const GuestService = {
   remove: (eventId, no, memo) => http(`/api/admin/events/${eventId}/guests/receipt/${no}`, { method: 'DELETE', body: { memo } }),
   issueTicket: (eventId, no) => http(`/api/admin/events/${eventId}/guests/receipt/${no}/ticket`, { method: 'POST' }).then(r => r.data),    // 식권 지급
   cancelTicket: (eventId, no) => http(`/api/admin/events/${eventId}/guests/receipt/${no}/ticket`, { method: 'DELETE' }).then(r => r.data), // 지급 취소
+  changeMeal: (eventId, no, mealCount, reason) => http(`/api/admin/events/${eventId}/guests/receipt/${no}/meal`, { method: 'PATCH', body: { mealCount, reason } }).then(r => r.data), // 식권 수량 변경
   csvUrl: (eventId, sideId) => `${CONFIG.API_BASE}/api/admin/events/${eventId}/export${sideId ? `?sideId=${sideId}` : ''}`,
 };
 

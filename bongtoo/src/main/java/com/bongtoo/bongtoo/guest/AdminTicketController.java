@@ -7,7 +7,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -15,13 +17,14 @@ import org.springframework.web.server.ResponseStatusException;
 import jakarta.servlet.http.HttpSession;
 
 /**
- * 관리자 화면 [식권] 메뉴: 식권 지급 · 지급 취소
+ * 관리자 화면 [식권] 메뉴: 식권 지급 · 지급 취소 · 수량 변경
  *
  *  POST   /api/admin/events/{eventId}/guests/receipt/{receiptNo}/ticket   식권 지급 (번호당 한 번)
  *  DELETE /api/admin/events/{eventId}/guests/receipt/{receiptNo}/ticket   지급 취소 (잘못 줬을 때)
+ *  PATCH  /api/admin/events/{eventId}/guests/receipt/{receiptNo}/meal     식권 수량 변경 { mealCount, reason }
  *
  *  - 로그인한 관리자가 "자기 행사"일 때만 가능
- *  - 누가 언제 지급·취소했는지 admin_log 에 남겨요
+ *  - 누가 언제 지급·취소·수량 변경했는지 admin_log 에 남겨요
  *  - 태블릿 [도우미 메뉴] 지급과 같은 칸(guest.ticket_issued_at)을 쓰므로 어디서 줘도 한 번만 지급돼요
  */
 @RestController
@@ -83,6 +86,54 @@ public class AdminTicketController {
 
         log(userId, "TICKET_CANCEL", g, "식권 지급 취소 (관리자 화면)");
         return Map.of("data", g);
+    }
+
+    // ==================== 식권 수량 변경 ====================
+
+    /** 요청값: 바꿀 장수(0~20) + 사유(선택) */
+    public record MealCountRequest(Integer mealCount, String reason) { }
+
+    /**
+     * 식권 수량 고치기 (접수 때 잘못 입력한 식사 인원 정정)
+     *  - 0~20장 · 0장이면 식권 대상에서 빠지고, 이미 받았던 기록도 지워요
+     *  - 이미 받은 하객이면 받은 상태는 그대로 두고 장수만 바꿔요 (추가분·회수분은 현장에서 직접)
+     *  - 누가 몇 장 → 몇 장으로 바꿨는지 admin_log 에 남겨요
+     */
+    @PatchMapping("/api/admin/events/{eventId}/guests/receipt/{receiptNo}/meal")
+    @Transactional
+    public Map<String, Object> changeMeal(@PathVariable("eventId") long eventId,
+                                          @PathVariable("receiptNo") int receiptNo,
+                                          @RequestBody MealCountRequest req,
+                                          HttpSession session) {
+        long userId = requireOwner(eventId, session);
+        if (req.mealCount() == null || req.mealCount() < 0 || req.mealCount() > 20) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "식권은 0~20장 사이로 정해 주세요");
+        }
+        String reason = req.reason() == null ? "" : req.reason().trim();
+        if (reason.length() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "사유는 100자 이내로 써 주세요");
+        }
+        Map<String, Object> before = findGuest(eventId, receiptNo);
+        int oldCount = ((Number) before.get("mealCount")).intValue();
+        int newCount = req.mealCount();
+        if (oldCount == newCount) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "지금과 같은 수량이에요");
+        }
+
+        jdbc.update("""
+                UPDATE guest
+                   SET meal_count = ?,
+                       ticket_issued_at = CASE WHEN ? = 0 THEN NULL ELSE ticket_issued_at END
+                 WHERE event_id = ? AND receipt_no = ? AND deleted_at IS NULL
+                """, newCount, newCount, eventId, receiptNo);
+
+        Map<String, Object> g = findGuest(eventId, receiptNo);
+        log(userId, "MEAL_CHANGE", g, "식권 " + oldCount + "장 → " + newCount + "장"
+                + (before.get("ticketIssuedAt") != null ? " (수령 후 변경)" : "")
+                + (reason.isEmpty() ? "" : " · 사유: " + reason));
+        Map<String, Object> out = new java.util.LinkedHashMap<>(g);
+        out.put("oldMealCount", oldCount);
+        return Map.of("data", out);
     }
 
     // ==================== 공통 ====================

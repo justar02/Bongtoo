@@ -13,7 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpSession;
 
-// 관리자 행사 설정 화면: 행사 정보 수정, 접수 상태 변경 (본인 행사만)
+// 관리자 행사 설정 화면: 행사 정보 수정, 접수 상태 변경 (본인 행사만 · 예식 일시는 운영자만)
 @RestController
 public class EventSettingsController {
 
@@ -45,13 +45,22 @@ public class EventSettingsController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "행사명·일시·장소를 입력해 주세요");
         }
 
+        // 예식 일시는 운영자(ADMIN)만 바꿀 수 있어요. 신랑·신부 계정이 다른 일시를 보내면 거절
+        String newAt = req.eventAt().trim().replace('T', ' ');
+        newAt = newAt.length() >= 16 ? newAt.substring(0, 16) : newAt;
+        String oldAt = jdbc.queryForObject(
+                "SELECT DATE_FORMAT(event_at, '%Y-%m-%d %H:%i') FROM event WHERE event_id = ?", String.class, eventId);
+        if (!newAt.equals(oldAt) && !isAdmin(session)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "예식 일시는 운영자(admin)만 바꿀 수 있어요");
+        }
+
         jdbc.update("""
                 UPDATE event
                    SET title = ?, event_at = ?, venue_name = ?, venue_address = ?,
                        qr_checkin_enabled = ?, meal_ticket_enabled = ?
                  WHERE event_id = ?
                 """,
-                req.title().trim(), req.eventAt().replace('T', ' '), req.venueName().trim(),
+                req.title().trim(), newAt, req.venueName().trim(),
                 isBlank(req.venueAddress()) ? null : req.venueAddress().trim(),
                 Boolean.TRUE.equals(req.qrCheckinEnabled()) ? 1 : 0,
                 Boolean.TRUE.equals(req.mealTicketEnabled()) ? 1 : 0,
@@ -91,6 +100,15 @@ public class EventSettingsController {
         if (count == null || count == 0) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "본인 행사만 수정할 수 있습니다");
         }
+    }
+
+    // 로그인한 계정이 운영자(ADMIN)인지 DB에서 확인 (세션 값만 믿지 않기)
+    private boolean isAdmin(HttpSession session) {
+        Object loginId = session.getAttribute("LOGIN_USER_ID");
+        if (loginId == null) return false;
+        String role = jdbc.queryForList("SELECT role FROM users WHERE login_id = ?", String.class, loginId.toString())
+                .stream().findFirst().orElse("");
+        return "ADMIN".equalsIgnoreCase(role);
     }
 
     private boolean isBlank(String s) {

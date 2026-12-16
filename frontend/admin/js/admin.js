@@ -224,7 +224,7 @@ function ticketGroups(s) {
 }
 function ticketsSkeleton(s) {
   return `
-  <div class="head"><div><h1>식권</h1><p>식사 인원이 있는 하객의 식권 수령 현황 · 여기서 바로 지급하거나 접수대 태블릿 [도우미 메뉴]에서 지급해요</p></div>
+  <div class="head"><div><h1>식권</h1><p>식사 인원이 있는 하객의 식권 수령 현황 · 여기서 바로 지급하거나 접수대 태블릿 [도우미 메뉴]에서 지급해요 · 장수를 누르면 수량을 고칠 수 있어요</p></div>
     <div class="acts"><button class="btn btn-line" data-act="refresh"><img class="ic ic-sm" src="${img('refresh')}" alt="">새로고침</button></div></div>
   <div id="tkOff"></div>
   <div class="kpis tk-kpis" id="tkKpis"></div>
@@ -268,7 +268,7 @@ function updateTickets(s) {
       <td class="no">${receiptLabel(g.receiptNo, 4)}</td>
       <td><span class="badge ${CHANNEL_BADGE[g.entryChannel]}">${CHANNEL[g.entryChannel]}</span></td>
       <td class="strong">${esc(g.name)}</td><td>${esc(g.side)}</td><td>${esc(g.affiliation)}</td>
-      <td class="r strong num">${g.mealCount}장</td>
+      <td class="r strong num"><button class="tk-qty" data-act="ticket-qty" data-value="${g.receiptNo}" title="식권 수량 변경" aria-label="${esc(g.name)} 님 식권 ${g.mealCount}장 · 수량 변경">${g.mealCount}장<img class="ic ic-sm" src="${img('pencil-gray')}" alt=""></button></td>
       <td>${tab === 'issued'
         ? `<span class="badge b-open"><img class="ic ic-sm" src="${img('check-green')}" alt="">${ticketTime(g.ticketIssuedAt)}</span>`
         : `<span class="badge b-wait">미수령</span>`}</td>
@@ -406,6 +406,7 @@ function updateVerify(s) {
 function settingsSkeleton(s) {
   const e = s.event;
   const at = String(e.eventAt || '').replace(' ', 'T').slice(0, 16);
+  const atLocked = s.me?.role !== 'ADMIN';   // 예식 일시는 운영자(ADMIN)만 바꿀 수 있어요 (서버도 다시 확인)
   const kioskUrl = pageUrl('../tablet/index.html', { code: e.checkinCode });
   return `
   <div class="head"><div><h1>행사 설정</h1><p>행사 정보 · 측 · 접수 상태 · 입장 PIN · 식권 · QR 배너</p></div>
@@ -420,7 +421,8 @@ function settingsSkeleton(s) {
           <div class="seg" style="width:200px"><button class="${e.eventType === 'WEDDING' ? 'on' : ''}" disabled>결혼식</button><button class="${e.eventType === 'FUNERAL' ? 'on' : ''}" disabled>장례식</button></div></div>
         <div class="f-grid">
           <div class="field"><label>행사명 <span class="req">*</span></label><input class="input" id="stTitle" value="${esc(e.title)}"></div>
-          <div class="field"><label>일시 <span class="req">*</span></label><div class="input-icon"><img class="ic ic-sm" src="${img('calendar-navy')}" alt=""><input class="input" id="stAt" type="datetime-local" value="${esc(at)}"></div></div>
+          <div class="field"><label>일시 <span class="req">*</span>${atLocked ? `<span class="lock-tag"><img class="ic ic-sm" src="${img('lock-navy')}" alt="">운영자만 변경</span>` : ''}</label><div class="input-icon"><img class="ic ic-sm" src="${img('calendar-navy')}" alt=""><input class="input" id="stAt" type="datetime-local" value="${esc(at)}" ${atLocked ? 'disabled aria-describedby="stAtHelp"' : ''}></div>
+            ${atLocked ? '<p class="help" id="stAtHelp">예식 일시를 바꾸려면 운영자(admin)에게 요청해 주세요</p>' : ''}</div>
           <div class="field"><label>장소 <span class="req">*</span></label><div class="input-icon"><img class="ic ic-sm" src="${img('pin-navy')}" alt=""><input class="input" id="stPlace" value="${esc(e.venueName)}"></div></div>
           <div class="field"><label>주소</label><input class="input" id="stAddr" value="${esc(e.venueAddress || '')}" placeholder="선택 입력"></div>
         </div>
@@ -764,6 +766,53 @@ function openAdd() {
   };
 }
 
+/* --- 식권 수량 변경 (접수 때 잘못 입력한 식사 인원 고치기) --- */
+function openMealChange(no) {
+  const g = S().guests.find(x => x.receiptNo === no);
+  if (!g) return;
+  const f = { count: g.mealCount };
+  const issued = !!g.ticketIssuedAt;
+  $('#modalRoot').innerHTML = `
+    <div class="modal-back"><div class="modal mc-modal" role="dialog" aria-labelledby="mcTitle">
+      <div class="modal-head"><div><h3 id="mcTitle">식권 수량 변경</h3>
+        <p class="muted" style="font-size:12px;margin-top:4px">${receiptLabel(g.receiptNo, 4)} · ${esc(g.name)} 님 · ${esc(g.side)}</p></div>
+        <button class="x-btn" data-act="close-modal"><img class="ic ic-sm" src="${img('x-navy')}" alt="닫기"></button></div>
+      <div class="modal-body">
+        <div class="mc-row"><div><b>식권</b><small>지금 ${g.mealCount}장${issued ? ` · ${ticketTime(g.ticketIssuedAt)} 수령` : ' · 미수령'}</small></div>
+          <div class="counter mc-counter"><button data-act="mc-step" data-value="-1" aria-label="한 장 줄이기">−</button><b id="mcCount" aria-live="polite">${f.count}</b><button data-act="mc-step" data-value="1" aria-label="한 장 늘리기">+</button></div></div>
+        <p class="mc-note" id="mcNote"></p>
+        <div class="field"><label for="mcReason">사유 <span class="muted" style="font-weight:500">(선택)</span></label>
+          <input class="input" id="mcReason" maxlength="100" placeholder="예: 동반 1명 추가, 접수 때 잘못 입력"></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-line" data-act="close-modal">취소</button>
+        <button class="btn btn-primary" data-act="mc-save" id="mcSave">변경 저장</button></div>
+    </div></div>`;
+  const paint = () => {
+    $('#mcCount').textContent = f.count;
+    const diff = f.count - g.mealCount;
+    $('#mcSave').disabled = diff === 0;
+    $('#mcSave').textContent = diff === 0 ? '변경 저장' : `${g.mealCount}장 → ${f.count}장으로 저장`;
+    $('#mcNote').className = 'mc-note' + (issued && diff ? ' warn' : '');
+    $('#mcNote').textContent = f.count === 0 ? '0장이면 식사 인원이 없는 하객이 되어 식권 목록에서 빠져요' + (issued ? ' (수령 기록도 지워져요)' : '')
+      : issued && diff > 0 ? `이미 식권을 받은 하객이에요. 저장 후 추가 ${diff}장을 직접 건네 주세요`
+      : issued && diff < 0 ? `이미 식권을 받은 하객이에요. 저장 후 ${-diff}장을 돌려받아 주세요`
+      : '식권은 0~20장까지 정할 수 있어요';
+  };
+  paint();
+  modalHandlers = {
+    'mc-step': v => { f.count = Math.min(20, Math.max(0, f.count + Number(v))); paint(); },
+    'mc-save': async () => {
+      if (f.count === g.mealCount) return;
+      try {
+        await GuestService.changeMeal(S().eventId, no, f.count, $('#mcReason').value.trim());
+        toast(`${receiptLabel(no, 4)} ${g.name} 님 식권을 ${g.mealCount}장 → ${f.count}장으로 바꿨어요`);
+        closeModal();
+        await actions.refresh(true);
+      } catch (e) { toast(e.message, true); }
+    },
+  };
+}
+
 /* --- 새 행사 만들기 --- */
 function openNewEvent() {
   const f = { eventType: 'WEDDING' };
@@ -828,6 +877,7 @@ on(document.body, 'click', '[data-act]', (e, el) => {
     'ticket-tab': () => store.set(s => ({ tickets: { ...s.tickets, tab: v } })),
     'ticket-give': () => actions.issueTicket(Number(v)),
     'ticket-cancel': () => actions.cancelTicket(Number(v)),
+    'ticket-qty': () => openMealChange(Number(v)),
     'set-status': () => actions.setStatus(v),
     'save-settings': () => actions.saveSettings(),
     'print': () => actions.printBanners(),
