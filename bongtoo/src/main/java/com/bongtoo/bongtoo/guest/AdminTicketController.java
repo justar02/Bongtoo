@@ -31,9 +31,11 @@ import jakarta.servlet.http.HttpSession;
 public class AdminTicketController {
 
     private final JdbcTemplate jdbc;
+    private final com.bongtoo.bongtoo.notice.NoticeService notice;
 
-    public AdminTicketController(JdbcTemplate jdbc) {
+    public AdminTicketController(JdbcTemplate jdbc, com.bongtoo.bongtoo.notice.NoticeService notice) {
         this.jdbc = jdbc;
+        this.notice = notice;
     }
 
     // ==================== 식권 지급 ====================
@@ -85,6 +87,7 @@ public class AdminTicketController {
         }
 
         log(userId, "TICKET_CANCEL", g, "식권 지급 취소 (관리자 화면)");
+        notice.add(eventId, "TICKET_CANCEL", com.bongtoo.bongtoo.notice.NoticeService.no(g.get("receiptNo")) + " " + g.get("name") + " 님 식권 지급 취소");
         return Map.of("data", g);
     }
 
@@ -128,9 +131,11 @@ public class AdminTicketController {
                 """, newCount, newCount, eventId, receiptNo);
 
         Map<String, Object> g = findGuest(eventId, receiptNo);
-        log(userId, "MEAL_CHANGE", g, "식권 " + oldCount + "장 → " + newCount + "장"
+        String mealDetail = "식권 " + oldCount + "장 → " + newCount + "장"
                 + (before.get("ticketIssuedAt") != null ? " (수령 후 변경)" : "")
-                + (reason.isEmpty() ? "" : " · 사유: " + reason));
+                + (reason.isEmpty() ? "" : " · 사유: " + reason);
+        log(userId, "MEAL_CHANGE", g, mealDetail);
+        notice.add(eventId, "MEAL_CHANGE", com.bongtoo.bongtoo.notice.NoticeService.no(g.get("receiptNo")) + " " + g.get("name") + " 님 " + mealDetail);
         Map<String, Object> out = new java.util.LinkedHashMap<>(g);
         out.put("oldMealCount", oldCount);
         return Map.of("data", out);

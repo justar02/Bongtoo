@@ -18,9 +18,11 @@ import jakarta.servlet.http.HttpSession;
 public class EventSettingsController {
 
     private final JdbcTemplate jdbc;
+    private final com.bongtoo.bongtoo.notice.NoticeService notice;
 
-    public EventSettingsController(JdbcTemplate jdbc) {
+    public EventSettingsController(JdbcTemplate jdbc, com.bongtoo.bongtoo.notice.NoticeService notice) {
         this.jdbc = jdbc;
+        this.notice = notice;
     }
 
     public record SettingsRequest(
@@ -52,11 +54,12 @@ public class EventSettingsController {
         String newTitle = req.title().trim();
         String newPlace = req.venueName().trim();
         String newAddr = isBlank(req.venueAddress()) ? null : req.venueAddress().trim();
+        Map<String, Object> cur = jdbc.queryForMap("""
+                SELECT title, DATE_FORMAT(event_at, '%Y-%m-%d %H:%i') AS eventAt, venue_name AS venueName, venue_address AS venueAddress,
+                       qr_checkin_enabled AS qr, meal_ticket_enabled AS meal
+                  FROM event WHERE event_id = ?
+                """, eventId);
         if (!isAdmin(session)) {
-            Map<String, Object> cur = jdbc.queryForMap("""
-                    SELECT title, DATE_FORMAT(event_at, '%Y-%m-%d %H:%i') AS eventAt, venue_name AS venueName, venue_address AS venueAddress
-                      FROM event WHERE event_id = ?
-                    """, eventId);
             boolean changed = !java.util.Objects.equals(newTitle, blankToNull(cur.get("title")))
                     || !newAt.equals(cur.get("eventAt"))
                     || !java.util.Objects.equals(newPlace, blankToNull(cur.get("venueName")))
@@ -77,6 +80,18 @@ public class EventSettingsController {
                 Boolean.TRUE.equals(req.mealTicketEnabled()) ? 1 : 0,
                 eventId);
 
+        // 알림: 실제로 바뀐 항목만
+        java.util.List<String> changes = new java.util.ArrayList<>();
+        if (!java.util.Objects.equals(newTitle, blankToNull(cur.get("title")))) changes.add("행사명 → " + newTitle);
+        if (!newAt.equals(cur.get("eventAt"))) changes.add("일시 " + cur.get("eventAt") + " → " + newAt);
+        if (!java.util.Objects.equals(newPlace, blankToNull(cur.get("venueName")))) changes.add("장소 → " + newPlace);
+        if (!java.util.Objects.equals(newAddr, blankToNull(cur.get("venueAddress")))) changes.add("주소 → " + (newAddr == null ? "(비움)" : newAddr));
+        boolean qrNow = Boolean.TRUE.equals(req.qrCheckinEnabled());
+        boolean mealNow = Boolean.TRUE.equals(req.mealTicketEnabled());
+        if (qrNow != truthy(cur.get("qr"))) changes.add("QR 접수 " + (qrNow ? "켬" : "끔"));
+        if (mealNow != truthy(cur.get("meal"))) changes.add("식권 사용 " + (mealNow ? "켬" : "끔"));
+        if (!changes.isEmpty()) notice.add(eventId, "SETTINGS", "행사 설정 변경 · " + String.join(", ", changes));
+
         return Map.of("data", Map.of("eventId", eventId, "saved", true));
     }
 
@@ -91,8 +106,22 @@ public class EventSettingsController {
         if (!s.equals("READY") && !s.equals("OPEN") && !s.equals("CLOSED")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "상태는 READY, OPEN, CLOSED 중 하나입니다");
         }
+        String before = jdbc.queryForObject("SELECT status FROM event WHERE event_id = ?", String.class, eventId);
         jdbc.update("UPDATE event SET status = ? WHERE event_id = ?", s, eventId);
+        if (!s.equals(before)) {
+            notice.add(eventId, "STATUS", "접수 상태 변경 · " + statusName(before) + " → " + statusName(s));
+        }
         return Map.of("data", Map.of("eventId", eventId, "status", s));
+    }
+
+    private static String statusName(String s) {
+        return "OPEN".equals(s) ? "접수 중" : "CLOSED".equals(s) ? "접수 종료" : "준비";
+    }
+
+    private static boolean truthy(Object v) {
+        if (v instanceof Boolean b) return b;
+        if (v instanceof Number n) return n.intValue() != 0;
+        return v != null && ("1".equals(v.toString()) || "true".equalsIgnoreCase(v.toString()));
     }
 
     // 로그인 확인 + 본인 행사인지 확인

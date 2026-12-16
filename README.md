@@ -55,6 +55,8 @@
 | 감사 문자 | 동의한 하객에게 문자 + **하객별 감사 카드 링크** 발송(예약 가능). 카드에서 사진 보기·선택 다운로드 (사진 공개는 기본 OFF) |
 | 행사 설정 | 식권 사용 여부, 입장 PIN 등. **행사명·일시·장소·주소는 운영자(ADMIN)만 수정** |
 | 태블릿 연결 | 태블릿 화면의 QR을 관리자 휴대폰으로 찍어 승인하거나, 입장 PIN으로 연결 |
+| 알림 (상단 종) | 운영자·신랑·신부가 금액 정정 · 삭제 · 수동 추가 · 식권 수량 · 행사 설정 · 접수 상태를 바꾸면 같은 행사의 다른 계정에 알림 (안 읽은 수 표시, 누르면 해당 하객·설정으로 이동) |
+| 프로필 메뉴 | 오른쪽 위 이름 → 행사 설정 · 로그아웃 |
 | 회원가입 · 새 행사 | 가입한 계정은 혼주(OWNER) 권한, 본인 행사만 관리 |
 
 ---
@@ -109,7 +111,7 @@
 ```
 Bongtoo/
 ├─ README.md                 ← 이 문서
-├─ DB/                       MySQL 스크립트 (01~10 순서대로 실행)
+├─ DB/                       MySQL 스크립트 (01~11 순서대로 실행)
 ├─ bongtoo/                  Spring Boot 서버
 │  ├─ build.gradle           빌드 시 ../frontend 를 static 으로 복사
 │  └─ src/main/java/com/bongtoo/bongtoo/
@@ -119,12 +121,13 @@ Bongtoo/
 │     ├─ guest/              QR 접수 · 키오스크 · 하객 관리 · 식권 · CSV
 │     ├─ tablet/             태블릿 연결(승인 코드 · 입장 PIN) · 태블릿 접수
 │     ├─ namecheck/          이름 검사 (규칙 + 선택적 AI)
+│     ├─ notice/             관리자 알림 (수정 내용 기록 · 상단 종)
 │     ├─ photo/              사진 업로드 · ZIP · 봉봇 · 로컬/S3 저장소
 │     └─ thanks/             감사 문자 · 감사 카드 · 예약 발송 스케줄러
 └─ frontend/
    ├─ index.html             화면 바로가기
    ├─ common/                공통 CSS · config.js · core.js · services.js(API 모음) · 아이콘
-   ├─ admin/                 관리자 웹 (login · index · approve)
+   ├─ admin/                 관리자 웹 (login · index · approve, js/notice.js = 알림·프로필 메뉴)
    ├─ tablet/                접수대 태블릿 (자체 config · api · app)
    ├─ qr/                    하객 QR 접수
    └─ thanks/                감사 카드
@@ -143,7 +146,7 @@ Bongtoo/
    git clone https://github.com/justar02/Bongtoo.git
    cd Bongtoo
    ```
-2. DB 만들기 — MySQL에서 `DB/01`부터 `DB/10`까지 순서대로 실행 (7장 참고)
+2. DB 만들기 — MySQL에서 `DB/01`부터 `DB/11`까지 순서대로 실행 (7장 참고)
 3. 설정 파일 만들기 — `bongtoo/src/main/resources/application-local.properties` (6장 참고, **GitHub에 올리지 않음**)
 4. 서버 실행
    ```bash
@@ -222,10 +225,11 @@ thanks.card.base-url=            # 비우면 관리자가 접속한 서버 주�
 | `08_add_user_role.sql` | `users.role` (ADMIN / OWNER) 추가, 운영자 계정 |
 | `09_create_event_photo.sql` | 행사 사진 테이블 |
 | `10_add_thanks_message.sql` | 감사 문자: `guest.login_provider · thanks_agree · thanks_sent_at`, `event.thanks_photo_public`, `thanks_message` 테이블 |
+| `11_add_event_notice.sql` | 관리자 알림 테이블 `event_notice` (상단 종) |
 | `50_update_owner01_password.sql` | 로컬 테스트용 비밀번호 변경 (**로컬 전용**) |
 | `99_reset(초기화).sql` | 데이터 초기화 (**주의: 전부 삭제**) |
 
-이미 운영 중인 DB에는 새로 추가된 번호의 스크립트만 실행하면 됩니다. (예: 기존 DB → `10_add_thanks_message.sql`)
+이미 운영 중인 DB에는 새로 추가된 번호의 스크립트만 실행하면 됩니다. (예: 기존 DB → `11_add_event_notice.sql`)
 
 ---
 
@@ -242,6 +246,7 @@ thanks.card.base-url=            # 비우면 관리자가 접속한 서버 주�
 | 태블릿 | `POST /api/tablet/connect · enter · guests`, `GET /api/tablet/connect/status · event`, `POST /api/tablet/guests/receipt/{no}/ticket` | 승인 코드 · 입장 PIN |
 | 관리자 행사 | `GET/POST /api/admin/events`, `PUT /api/admin/events/{id}/settings`, `PATCH /api/admin/events/{id}/status` | |
 | 관리자 하객 | `/api/admin/events/{id}/guests/**` (목록 · 상세 · 정정 · 삭제 · 대조 · 식권 · **수량 변경 `PATCH …/meal`**) | |
+| 알림 | `GET /api/admin/events/{id}/notices` | 최근 30건, `mine`=내가 한 수정 |
 | 통계 · 정산 | `GET /api/admin/events/{id}/stats`, `/stats/channel`, `/export` | CSV |
 | 태블릿 승인 | `POST /api/admin/tablet/approve` | 관리자 휴대폰 |
 | 감사 문자 | `/api/admin/events/{id}/thanks/**` (`send · cancel · history · polish · photo-public`) | |

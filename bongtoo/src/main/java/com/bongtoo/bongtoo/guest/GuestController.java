@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.bongtoo.bongtoo.notice.NoticeService;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
@@ -24,9 +26,20 @@ import jakarta.validation.constraints.*;
 public class GuestController {
 
     private final JdbcTemplate jdbc;
+    private final NoticeService notice;
 
-    public GuestController(JdbcTemplate jdbc) {
+    public GuestController(JdbcTemplate jdbc, NoticeService notice) {
         this.jdbc = jdbc;
+        this.notice = notice;
+    }
+
+    /** 알림 문장용: 지금 값(이름·금액·전달 방식) 미리 읽기 (없으면 null) */
+    private Map<String, Object> current(long eventId, int receiptNo) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT name, amount, pay_method AS payMethod FROM guest
+                 WHERE event_id = ? AND receipt_no = ? AND deleted_at IS NULL
+                """, eventId, receiptNo);
+        return rows.isEmpty() ? null : rows.get(0);
     }
 
     // ==================== 6단계: 하객 목록 · 검색 ====================
@@ -203,6 +216,9 @@ public class GuestController {
                 eventId, req.sideId(), receiptNo, req.name(), req.relation(), req.affiliation(),
                 req.amount(), req.payMethod(), req.mealCount(), req.ticketIssued(), req.memo());
 
+        notice.add(eventId, "GUEST_ADD", NoticeService.no(receiptNo) + " " + req.name() + " 님 수동 추가 · "
+                + NoticeService.won(req.amount()) + " (" + NoticeService.pay(req.payMethod()) + ")"
+                + (req.mealCount() > 0 ? " · 식권 " + req.mealCount() + "장" : ""));
         return Map.of("data", Map.of("receiptNo", receiptNo));
     }
 
@@ -224,6 +240,7 @@ public class GuestController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "금액은 0원보다 커야 합니다");
         }
 
+        Map<String, Object> before = current(eventId, receiptNo);
         int updated = jdbc.update("""
                 UPDATE guest
                    SET amount = ?,
@@ -234,6 +251,14 @@ public class GuestController {
 
         if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "접수 기록이 없습니다");
+        }
+        if (before != null) {
+            String change = NoticeService.won(before.get("amount")) + " → " + NoticeService.won(req.amount());
+            if (req.payMethod() != null && !req.payMethod().equals(before.get("payMethod"))) {
+                change += ", " + NoticeService.pay(before.get("payMethod")) + " → " + NoticeService.pay(req.payMethod());
+            }
+            notice.add(eventId, "GUEST_EDIT", NoticeService.no(receiptNo) + " " + before.get("name")
+                    + " 님 금액 정정 · " + change + " · 사유: " + req.memo().trim());
         }
         return Map.of("data", Map.of("receiptNo", receiptNo, "amount", req.amount()));
     }
@@ -250,6 +275,7 @@ public class GuestController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "삭제 사유(메모)를 입력해 주세요");
         }
 
+        Map<String, Object> before = current(eventId, receiptNo);
         int updated = jdbc.update("""
                 UPDATE guest
                    SET deleted_at = NOW(),
@@ -259,6 +285,10 @@ public class GuestController {
 
         if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "접수 기록이 없거나 이미 삭제되었습니다");
+        }
+        if (before != null) {
+            notice.add(eventId, "GUEST_DELETE", NoticeService.no(receiptNo) + " " + before.get("name")
+                    + " 님 접수 삭제 · " + NoticeService.won(before.get("amount")) + " · 사유: " + req.memo().trim());
         }
         return Map.of("data", Map.of("receiptNo", receiptNo, "deleted", true));
     }

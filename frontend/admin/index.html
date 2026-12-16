@@ -47,8 +47,21 @@
       <div class="notice" id="notice"></div>
       <span class="status" id="statusChip">-</span>
       <label class="search"><img class="ic ic-sm" src="../common/assets/images/search.png" alt=""><input id="topSearch" placeholder="이름 · 소속 · 접수 번호"></label>
-      <img class="ic" src="../common/assets/images/bell.png" alt="">
-      <div class="user"><span class="avatar" id="avatar">?</span><span id="userName"></span></div>
+      <!-- 알림: 운영자·신랑·신부가 관리자 화면에서 수정하면 여기로 (notice.js) -->
+      <div class="tb-pop">
+        <button type="button" class="bell-btn" id="bellBtn" aria-label="알림" aria-haspopup="true" aria-expanded="false">
+          <img class="ic" src="../common/assets/images/bell.png" alt=""><span class="bell-dot" id="bellCount" hidden></span>
+        </button>
+        <div class="pop notice-pop" id="noticePop" hidden></div>
+      </div>
+      <!-- 프로필: 행사 설정 · 로그아웃 -->
+      <div class="tb-pop">
+        <button type="button" class="user" id="userBtn" aria-haspopup="true" aria-expanded="false">
+          <span class="avatar" id="avatar">?</span><span id="userName"></span>
+          <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="pop user-pop" id="userPop" hidden></div>
+      </div>
     </div>
     <div class="content" id="content"></div>
   </main>
@@ -81,6 +94,7 @@
 <script src="../common/js/services.js"></script>
 <script src="js/photos.js"></script>
 <script src="js/thanks.js"></script>
+<script src="js/notice.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>

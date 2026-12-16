@@ -529,6 +529,7 @@ const actions = {
       const now = new Date();
       store.set({ stats, guests, unverified: uv.data, event: detail.event, sides: detail.sides,
         lastRefresh: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` });
+      noticeActions.load();   // 상단 종 알림도 같이 (notice.js)
       if (!silent) toast('새로고침했어요');
     } catch (e) { if (!silent) toast(e.message, true); }
   },

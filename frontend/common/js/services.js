@@ -25,6 +25,12 @@ const EventService = {
   publicByCode: code => http(`/api/public/events/${encodeURIComponent(code)}`).then(r => r.data),  // { event, sides, affiliations }
 };
 
+/* ---------- 관리자: 알림 (상단 종) ---------- */
+const NoticeApi = {
+  /** 최근 30건 { data:[{id, kind, message, actorName, actorRole, mine, createdAt}], ready } */
+  list: eventId => http(`/api/admin/events/${eventId}/notices`),
+};
+
 /* ---------- 관리자: 하객 ---------- */
 const GuestService = {
   list: (eventId, { q, channel } = {}) => {
