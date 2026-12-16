@@ -90,7 +90,7 @@ function header(s, { progress = false, helperBtn = false } = {}) {
   return `
   <header class="top">
     <div class="ev">
-      <div class="logo"><img src="${img('logo-mail')}" alt=""></div>
+      <div class="logo"><img src="${img('logo-envelope')}" alt=""></div>
       <div><b>${esc(s.event.title)}</b><small>${esc(fmtEventAt(s.event.eventAt))} · ${esc(s.event.venueName || '')}</small></div>
       ${s.side ? `<span class="side-chip ${sideTone(s.side.label)}"><img src="${img('users-blue')}" alt="">${esc(s.side.label)} 접수</span>` : ''}
     </div>

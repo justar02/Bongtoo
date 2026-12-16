@@ -67,6 +67,6 @@ frontend/
 
 ## 이미지 이름표 (common/assets/images)
 
-로고 `logo-mail` · 봉투 `mail-blue / mail-navy / mail-gold / mail-gray` · 사람 `users-blue / users-gray` · 지갑 `wallet-blue / wallet-gray / wallet-navy / wallet-teal` · 식권 `ticket-navy / ticket-green` · 체크 `check-blue / check-white / check-green` · 연필 `pencil-navy / pencil-gray / pencil-blue / pencil-white` · 안내 `info-gray / info-red / info-gold / info-blue` · 화살표 `chevron-left / chevron-right-white / chevron-right-blue / chevron-right-gold` · 관리자 메뉴 `nav-dashboard(-on) / nav-guests(-on) / nav-verify(-on) / nav-settings(-on) / nav-download / logout` · 기타 `calendar / pin / search / bell / refresh / plus / qr-teal / tablet-blue / lock-blue / lock-gray / kakao / backspace / trash-red / printer-white …`
+로고 `logo-envelope` (탭 아이콘 `favicon`) · 봉투 `mail-blue / mail-navy / mail-gold / mail-gray` · 사람 `users-blue / users-gray` · 지갑 `wallet-blue / wallet-gray / wallet-navy / wallet-teal` · 식권 `ticket-navy / ticket-green` · 체크 `check-blue / check-white / check-green` · 연필 `pencil-navy / pencil-gray / pencil-blue / pencil-white` · 안내 `info-gray / info-red / info-gold / info-blue` · 화살표 `chevron-left / chevron-right-white / chevron-right-blue / chevron-right-gold` · 관리자 메뉴 `nav-dashboard(-on) / nav-guests(-on) / nav-verify(-on) / nav-settings(-on) / nav-download / logout` · 기타 `calendar / pin / search / bell / refresh / plus / qr-teal / tablet-blue / lock-blue / lock-gray / kakao / backspace / trash-red / printer-white …`
 
 같은 이름으로 덮어쓰면 화면 전체에 반영돼요.
