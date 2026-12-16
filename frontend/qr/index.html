@@ -58,6 +58,8 @@
   .seg > button img { width: 18px; }
   .agree { display: flex; gap: 10px; align-items: flex-start; margin-top: 22px; padding: 14px; background: #fff; border-radius: 14px; font-size: 13px; line-height: 1.5; }
   .agree input { width: 20px; height: 20px; accent-color: var(--primary); flex: none; margin-top: 1px; }
+  .thanks-agree { margin-top: 10px; background: var(--primary-soft); }
+  .thanks-agree b { color: var(--navy); }
   .m-bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); z-index: 50; }
   .m-bottom .btn { max-width: 444px; margin: 0 auto; display: flex; width: 100%; height: 56px; font-size: 17px; }
   .err-msg { color: var(--red); font-size: 13px; margin-top: 10px; text-align: center; }
@@ -149,7 +151,7 @@
       <li><b>3</b>접수대에서 화면만 보여주면 식권을 받아요</li>
     </ol>
     <details><summary>개인정보 수집·이용 안내 보기</summary>
-      <p>기록 항목: 성함, 관계, 소속, 금액, 전달 방식, 식사 인원, 연락처(선택)<br>이용 목적: 하객 명단 정리, 금액 대조, 식권 지급, 감사 인사 전달<br>보관 기간: 행사 후 정해진 기간이 지나면 삭제돼요.</p>
+      <p>기록 항목: 성함, 관계, 소속, 금액, 전달 방식, 식사 인원, 연락처(선택)<br>이용 목적: 하객 명단 정리, 금액 대조, 식권 지급, 감사 인사 전달<br>감사 문자: 카카오·네이버로 로그인하고 '감사 문자 받기'에 동의한 경우에만 입력한 연락처로 한 번 보내요.<br>보관 기간: 행사 후 정해진 기간이 지나면 삭제돼요.</p>
     </details>
   </section>
 
@@ -172,7 +174,10 @@
       <input class="input m-input" id="fAffil" data-field="affiliation" maxlength="50" placeholder="예: 가천대 컴공 24학번">
       <div class="chips small" id="fAffilChips" style="margin-top:8px"></div></div>
     <div class="sec"><span class="label">연락처 <span class="muted" style="font-weight:500;font-size:12px">선택 · 감사 인사용</span></span>
-      <input class="input m-input" id="fPhone" data-field="phone" inputmode="numeric" maxlength="13" placeholder="01012345678"></div>
+      <input class="input m-input" id="fPhone" data-field="phone" inputmode="numeric" maxlength="13" placeholder="01012345678">
+      <!-- 카카오·네이버로 로그인한 하객만 보여요 -->
+      <label class="agree thanks-agree hidden" id="thanksBox"><input type="checkbox" id="fThanks">
+        <span><b>신랑·신부의 감사 문자 받기</b> <span class="muted">(선택)</span><br>위 연락처로 감사 인사와 결혼식 사진 링크를 한 번 보내 드려요. 다른 용도로는 쓰지 않아요.</span></label></div>
     <div class="sec"><span class="label">금액 <span class="req">*</span></span>
       <div class="chips amt" id="fAmt"></div>
       <input class="input m-input" id="fAmtCustom" inputmode="numeric" placeholder="기타 금액 직접 입력 (원)" style="margin-top:8px">

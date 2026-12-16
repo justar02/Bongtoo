@@ -16,7 +16,8 @@ const store = createStore({
   view: 'v-start',        // v-start | v-form | v-done | v-photo
   photo: { items: [], uploading: false, uploader: '', total: null, back: 'v-start' },   // 결혼식 사진 올리기
   loadError: null,         // { title, message }
-  form: { sideId: null, name: '', relation: '', etc: '', affiliation: '', phone: '', amount: 0, payMethod: 'CASH', mealCount: 1, agree: false },
+  form: { sideId: null, name: '', relation: '', etc: '', affiliation: '', phone: '', amount: 0, payMethod: 'CASH', mealCount: 1, agree: false, thanks: false },
+  social: null,            // 간편 로그인으로 들어왔으면 'KAKAO' | 'NAVER' → 감사 문자 받기 칸이 보여요
   formError: '',
   nameCheck: null,         // 이름 검사 결과 { name, verdict, stage, message, suggestion, confirmed, loading }
   submitting: false,
@@ -73,6 +74,8 @@ function renderForm(s) {
   const f = s.form;
   $('#sideSeg').innerHTML = s.sides.map(sd => `<button data-act="side" data-value="${sd.sideId}" class="${sd.sideId === f.sideId ? 'on' : ''}">${esc(sd.label)}</button>`).join('');
   sync('#fName', f.name); renderNameHint(s); sync('#fEtc', f.etc); sync('#fAffil', f.affiliation); sync('#fPhone', f.phone);
+  $('#thanksBox').classList.toggle('hidden', !s.social);
+  $('#fThanks').checked = !!f.thanks;
   $$('#fRel .chip').forEach(b => b.classList.toggle('on', b.dataset.value === f.relation));
   $('#fEtc').classList.toggle('hidden', f.relation !== '기타');
 
@@ -176,6 +179,7 @@ function validateForm(f) {
   if (f.relation === '기타' && !f.etc.trim()) return '어떤 관계인지 짧게 적어 주세요';
   if (!f.affiliation.trim()) return '소속을 입력해 주세요';
   if (f.phone && !/^\d{10,11}$/.test(f.phone)) return '연락처는 숫자 10~11자리로 입력해 주세요';
+  if (S().social && f.thanks && !f.phone) return '감사 문자를 받으려면 연락처를 입력해 주세요';
   if (!(f.amount > 0)) return '금액을 골라 주세요';
   if (!f.agree) return '개인정보 수집·이용에 동의해 주세요';
   return '';
@@ -220,6 +224,7 @@ const actions = {
     if (result !== 'ok') { toast('카카오 로그인을 하지 못했어요. 직접 입력해 주세요.', true); return actions.startGuest(); }
     try {
       const me = await KakaoService.me();
+      store.set({ social: 'KAKAO' });
       if (me.nickname) setForm({ name: me.nickname });
       toast(me.nickname ? `카카오 로그인 완료 · ${me.nickname} 님 이름을 채웠어요` : '카카오 로그인 완료');
       if (me.nickname) setTimeout(() => actions.checkName(), 300);       // 카카오 별명이면 바로 안내
@@ -235,6 +240,7 @@ const actions = {
     if (result !== 'ok') { toast(`${label} 로그인을 하지 못했어요. 직접 입력해 주세요.`, true); return actions.startGuest(); }
     try {
       const me = await service.me();
+      store.set({ social: key.toUpperCase() });
       if (me.name) setForm({ name: me.name });
       toast(me.name ? `${label} 로그인 완료 · ${me.name} 님 이름을 채웠어요` : `${label} 로그인 완료`);
       if (me.name) setTimeout(() => actions.checkName(), 300);           // 이름이 이상하면 바로 안내
@@ -283,6 +289,7 @@ const actions = {
         relationDetail: f.relation === '기타' ? f.etc.trim() : null,     // 서버에서 memo 에 "관계: …" 로 저장
         affiliation: f.affiliation.trim(),
         phone: f.phone || null, amount: f.amount, payMethod: f.payMethod, mealCount: mealOn() ? f.mealCount : 0,
+        thanksAgree: !!(s.social && f.thanks && f.phone),             // 간편 로그인 하객만 (서버도 다시 확인)
       });
       const u = new URL(location.href); u.searchParams.set('r', viewToken);
       history.replaceState(null, '', u);                       // 새로고침해도 완료 화면 유지
@@ -411,6 +418,10 @@ $('#fAmtCustom').addEventListener('input', e => {
   setForm({ amount: n });
 });
 $('#fAgree').addEventListener('change', e => setForm({ agree: e.target.checked }));
+$('#fThanks').addEventListener('change', e => {
+  setForm({ thanks: e.target.checked });
+  if (e.target.checked && !S().form.phone) setTimeout(() => $('#fPhone').focus(), 50);   // 연락처부터 적게
+});
 $('#phInput').addEventListener('change', e => { actions.addPhotos(e.target.files); e.target.value = ''; });
 $('#phName').addEventListener('input', e => setPhoto({ uploader: e.target.value }));
 

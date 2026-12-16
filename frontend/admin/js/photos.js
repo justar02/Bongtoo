@@ -1,6 +1,6 @@
 /* =========================================================
    관리자 웹: 결혼식 사진 · 봉봇(챗봇)
-   - 사진 화면 : 하객이 QR 웹에서 올린 사진 보기 · 여러 장 선택해서 지우기 · 전체 ZIP 다운로드
+   - 사진 화면 : 하객이 QR 웹에서 올린 사진 보기 · 여러 장 선택해서 지우기 / 선택 다운로드 · 전체 ZIP 다운로드
    - 봉봇      : 오른쪽 아래 로봇 버튼. "결혼식에서 업로드된 사진 zip으로 줘" → 바로 다운로드
    admin.js 보다 먼저 불러와요. (store, S, actions 는 admin.js 것을 실행할 때 씀)
 
@@ -66,6 +66,7 @@ function updatePhotos() {
     ? `<b class="ph-count">${n}장 선택됨</b>
        ${n < all ? `<button class="btn btn-line btn-sm" data-act="photo-select-all">전체 선택</button>` : ''}
        <button class="btn btn-line btn-sm" data-act="photo-select-clear">선택 해제</button>
+       <button class="btn btn-primary btn-sm" data-act="photo-zip-selected">선택 다운로드 (${n})</button>
        <button class="btn btn-danger btn-sm" data-act="photo-del-selected" ${p.deleting ? 'disabled' : ''}>${p.deleting ? '지우는 중…' : `선택 삭제 (${n})`}</button>`
     : `<span class="ph-hint">사진 왼쪽 위 동그라미를 눌러 여러 장 고를 수 있어요</span>
        <button class="btn btn-line btn-sm" data-act="photo-select-all">전체 선택</button>`;
@@ -113,6 +114,14 @@ const photoActions = {
     const n = P().stats?.count ?? 0;
     toast(n ? `사진 ${n}장을 ZIP으로 묶어서 내려받아요` : '아직 사진이 없어요. 안내 파일만 들어 있어요');
     photoActions.download(PhotoApi.zipUrl(S().eventId));
+  },
+
+  /** 고른 사진만 ZIP 으로 */
+  zipSelected() {
+    const ids = P().selected;
+    if (!ids.length) return toast('다운로드할 사진을 골라 주세요', true);
+    toast(`고른 사진 ${ids.length}장을 ZIP으로 묶어서 내려받아요`);
+    photoActions.download(PhotoApi.zipUrl(S().eventId, ids));
   },
 
   /** 한 장 선택/해제 (Shift 를 누른 채 누르면 그 사이를 한 번에) */

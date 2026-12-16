@@ -4,5 +4,5 @@
 -- =====================================================
 USE bongtoo;
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS admin_log, guest, guest_member, event_side, event, users;
+DROP TABLE IF EXISTS thanks_message, event_photo, admin_log, guest, guest_member, event_side, event, users;
 SET FOREIGN_KEY_CHECKS = 1;

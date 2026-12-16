@@ -106,10 +106,14 @@ public class PhotoController {
         return Map.of("data", Map.of("deleted", n));
     }
 
+    /** 전체 ZIP, 또는 ?ids=3,5,8 로 고른 사진만 ZIP (관리자 화면에서 선택 다운로드) */
     @GetMapping("/api/pic/events/{eventId}/zip")
-    public ResponseEntity<StreamingResponseBody> zip(@PathVariable long eventId) {
-        String name = "봉투_결혼식사진_" + PhotoService.safeName(photos.eventTitle(eventId)) + "_" + LocalDate.now() + ".zip";
-        StreamingResponseBody body = out -> photos.writeZip(eventId, out);
+    public ResponseEntity<StreamingResponseBody> zip(@PathVariable long eventId,
+                                                     @RequestParam(value = "ids", required = false) String ids) {
+        java.util.Set<Long> chosen = PhotoService.parseIds(ids);
+        String name = "봉투_결혼식사진_" + PhotoService.safeName(photos.eventTitle(eventId)) + "_" + LocalDate.now()
+                + (chosen == null ? "" : "_선택" + chosen.size() + "장") + ".zip";
+        StreamingResponseBody body = out -> photos.writeZip(eventId, chosen, out);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(name, StandardCharsets.UTF_8).build().toString())

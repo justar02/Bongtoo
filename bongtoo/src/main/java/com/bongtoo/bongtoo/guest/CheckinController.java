@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
@@ -45,7 +46,9 @@ public class CheckinController {
             @NotBlank(message = "전달 방식을 선택해 주세요")
             @Pattern(regexp = "CASH|TRANSFER", message = "전달 방식은 CASH 또는 TRANSFER입니다") String payMethod,
             @Min(value = 0, message = "식사 인원은 0명 이상입니다")
-            @Max(value = 20, message = "식사 인원은 20명까지입니다") int mealCount
+            @Max(value = 20, message = "식사 인원은 20명까지입니다") int mealCount,
+            // 감사 문자 받기 동의 (카카오·네이버 간편 로그인으로 접수한 하객만 선택할 수 있어요)
+            Boolean thanksAgree
     ) {}
 
     // ==================== 10단계: QR 웹 접수 ====================
@@ -54,7 +57,8 @@ public class CheckinController {
     @PostMapping("/api/checkin/events/{checkinCode}/guests")
     @Transactional
     public Map<String, Object> create(@PathVariable String checkinCode,
-                                      @Valid @RequestBody QrGuestRequest req) {
+                                      @Valid @RequestBody QrGuestRequest req,
+                                      HttpSession session) {
 
         if ("기타".equals(req.relation()) && (req.relationDetail() == null || req.relationDetail().isBlank())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "관계를 직접 입력해 주세요");
@@ -63,6 +67,17 @@ public class CheckinController {
         com.bongtoo.bongtoo.namecheck.NameRules.Result nameRule = com.bongtoo.bongtoo.namecheck.NameRules.check(req.name());
         if (nameRule.verdict() == com.bongtoo.bongtoo.namecheck.NameRules.Verdict.BLOCK) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, nameRule.reason());
+        }
+
+        // 간편 로그인 여부는 화면 값이 아니라 서버 세션으로 판단 (카카오·네이버 로그인 성공 시 저장됨)
+        String provider = session.getAttribute("KAKAO_USER_ID") != null ? "KAKAO"
+                        : session.getAttribute("NAVER_USER_ID") != null ? "NAVER" : null;
+        boolean thanksAgree = Boolean.TRUE.equals(req.thanksAgree());
+        if (thanksAgree && provider == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "감사 문자는 카카오·네이버로 로그인한 하객만 받을 수 있어요");
+        }
+        if (thanksAgree && (req.phone() == null || req.phone().isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "감사 문자를 받으려면 연락처를 입력해 주세요");
         }
 
         // ① QR 코드로 행사 찾고 잠그기 (접수 중 + QR 접수 허용인 행사만)
@@ -100,11 +115,13 @@ public class CheckinController {
         String phone = req.phone() == null || req.phone().isBlank() ? null : req.phone();
         jdbc.update("""
                 INSERT INTO guest (event_id, side_id, receipt_no, name, relation, affiliation, phone,
-                                   amount, pay_method, entry_channel, meal_count, view_token, memo)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'QR_WEB', ?, ?, ?)
+                                   amount, pay_method, entry_channel, meal_count, view_token, memo,
+                                   login_provider, thanks_agree)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'QR_WEB', ?, ?, ?, ?, ?)
                 """,
                 eventId, req.sideId(), receiptNo, req.name().trim(), req.relation(), req.affiliation().trim(),
-                phone, req.amount(), req.payMethod(), mealCount, viewToken, memo);
+                phone, req.amount(), req.payMethod(), mealCount, viewToken, memo,
+                provider, thanksAgree ? 1 : 0);
 
         return Map.of("data", Map.of(
                 "receiptNo", receiptNo,

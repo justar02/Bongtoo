@@ -19,7 +19,7 @@ const store = createStore({
   eventId: null,
   event: null,           // 행사 상세 (EventService.detail 의 event)
   sides: [],
-  view: 'dashboard',     // dashboard | guests | verify | tickets | photos | settings
+  view: 'dashboard',     // dashboard | guests | verify | tickets | photos | thanks | settings
   stats: null,           // { total, bySide, byChannel, ticket }
   guests: [],            // 하객 전체 (목록 화면에서 걸러 보기)
   filters: { q: '', channel: '', side: '', relation: '', pay: '', verified: '' },
@@ -45,6 +45,7 @@ const PANEL_TITLE = {
   verify: '봉투 번호로<br>바로 대조해요.',
   tickets: '식권 수령을<br>한눈에 확인해요.',
   photos: '결혼식 사진을<br>모아 보고 받아요.',
+  thanks: '감사 인사를<br>한 번에 보내요.',
   settings: '행사 준비를<br>한곳에서 끝내요.',
 };
 
@@ -58,9 +59,9 @@ function render(s) {
   const key = `${s.view}:${s.eventId}`;
   if (content.dataset.view !== key) {
     content.dataset.view = key;
-    content.innerHTML = { dashboard: dashboardSkeleton, guests: guestsSkeleton, verify: verifySkeleton, tickets: ticketsSkeleton, photos: photosSkeleton, settings: settingsSkeleton }[s.view](s);
+    content.innerHTML = { dashboard: dashboardSkeleton, guests: guestsSkeleton, verify: verifySkeleton, tickets: ticketsSkeleton, photos: photosSkeleton, thanks: thanksSkeleton, settings: settingsSkeleton }[s.view](s);
   }
-  ({ dashboard: updateDashboard, guests: updateGuests, verify: updateVerify, tickets: updateTickets, photos: updatePhotos, settings: updateSettings })[s.view](s);
+  ({ dashboard: updateDashboard, guests: updateGuests, verify: updateVerify, tickets: updateTickets, photos: updatePhotos, thanks: updateThanks, settings: updateSettings })[s.view](s);
 }
 
 function renderRail(s) {
@@ -94,6 +95,7 @@ function renderPanel(s) {
     ['접수 진행', 'QR 웹 · 태블릿 · 식권 지급', st === 'OPEN' ? 'now' : st === 'CLOSED' ? 'done' : ''],
     ['봉투 대조', '접수 번호 입력 → 금액 확인 → 체크', st === 'CLOSED' ? (unv === 0 ? 'done' : 'now') : ''],
     ['정산 마감', '측별 CSV 다운로드 · 접수 종료', st === 'CLOSED' && unv === 0 ? 'done' : ''],
+    ['감사 인사', '간편 로그인 하객에게 감사 문자', st === 'CLOSED' && unv === 0 ? 'now' : ''],
   ];
   $('#flow').innerHTML = steps.map(([t, d, c], i) => `<div class="st ${c}"><b>0${i + 1}</b>
     <h4>${t}${c === 'done' ? '<span class="badge b-open">완료</span>' : c === 'now' ? '<span class="badge b-ready">진행 중</span>' : ''}</h4><small>${d}</small></div>`).join('');
@@ -507,6 +509,7 @@ const actions = {
       store.set({ event, sides });
       await actions.refresh(true);
       if (S().view === 'photos') photoActions.load();
+      if (S().view === 'thanks') thanksActions.load();
     } catch (e) { toast(e.message, true); }
     clearInterval(refreshTimer);
     refreshTimer = setInterval(() => actions.refresh(true), CONFIG.AUTO_REFRESH_MS);
@@ -552,6 +555,7 @@ const actions = {
     store.set({ view });
     scrollTo(0, 0);
     if (view === 'photos') photoActions.load();      // 사진 화면은 열 때 불러오기 (photos.js)
+    if (view === 'thanks') thanksActions.load();     // 감사 문자 화면도 열 때 불러오기 (thanks.js)
   },
   setFilter(key, value) { store.set(s => ({ filters: { ...s.filters, [key]: value }, page: 1 })); },
 
@@ -837,8 +841,21 @@ on(document.body, 'click', '[data-act]', (e, el) => {
     'photo-select': () => { e.stopPropagation(); photoActions.toggle(Number(v), e.shiftKey); },
     'photo-select-all': () => photoActions.selectAll(),
     'photo-select-clear': () => photoActions.clearSelection(),
+    'photo-zip-selected': () => photoActions.zipSelected(),
     'photo-del-selected': () => photoActions.removeSelected(),
     'photo-del': () => { e.stopPropagation(); photoActions.remove(Number(v)); },
+    // 감사 문자 (thanks.js)
+    'thanks-refresh': () => thanksActions.load(false),
+    'thanks-tab': () => thanksActions.setTab(v),
+    'thanks-pick': () => thanksActions.toggle(Number(v)),
+    'thanks-more': () => thanksStore.set(s => ({ showAll: !s.showAll })),
+    'thanks-tone': () => thanksActions.setTone(v),
+    'thanks-var': () => thanksActions.insertVar(v),
+    'thanks-polish': () => thanksActions.polish(),
+    'thanks-send': () => thanksActions.send(),
+    'thanks-history': () => thanksActions.openHistory(),
+    'thanks-history-close': () => thanksActions.closeHistory(),
+    'thanks-cancel': () => thanksActions.cancel(Number(v)),
   };
   (map[act] || (() => {}))();
 });

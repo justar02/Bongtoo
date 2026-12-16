@@ -193,7 +193,15 @@ public class PhotoService {
 
     /** 사진 전체를 ZIP 으로 묶어서 바로 내려보내기 (서버에 임시 파일 안 만듦) */
     public void writeZip(long eventId, OutputStream out) throws IOException {
+        writeZip(eventId, null, out);
+    }
+
+    /** 고른 사진만 ZIP 으로 (photoIds 가 null 이면 전체) · 이 행사 사진만 들어가요 */
+    public void writeZip(long eventId, java.util.Set<Long> photoIds, OutputStream out) throws IOException {
         List<Map<String, Object>> photos = listWithKeys(eventId);
+        if (photoIds != null) {
+            photos = photos.stream().filter(p -> photoIds.contains(((Number) p.get("photoId")).longValue())).toList();
+        }
         try (ZipOutputStream zip = new ZipOutputStream(out)) {
             zip.setLevel(0);   // JPEG 는 이미 압축돼 있어서 다시 압축하지 않음 (빠름)
             int no = 1;
@@ -216,6 +224,22 @@ public class PhotoService {
                 zip.closeEntry();
             }
         }
+    }
+
+    /** "3,5,8" → {3,5,8} (비어 있으면 null = 전체) · 최대 500장 */
+    public static java.util.Set<Long> parseIds(String ids) {
+        if (ids == null || ids.isBlank()) return null;
+        java.util.Set<Long> out = new java.util.HashSet<>();
+        for (String one : ids.split(",")) {
+            if (one.isBlank()) continue;
+            try {
+                out.add(Long.parseLong(one.trim()));
+            } catch (NumberFormatException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "사진 번호가 올바르지 않아요");
+            }
+            if (out.size() > 500) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "한 번에 500장까지 받을 수 있어요");
+        }
+        return out.isEmpty() ? null : out;
     }
 
     static String safeName(String s) {

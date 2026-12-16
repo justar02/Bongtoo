@@ -96,7 +96,8 @@ const PhotoApi = {
   remove: (eventId, photoId) => http(`/api/pic/events/${eventId}/photos/${photoId}`, { method: 'DELETE' }),
   removeMany: (eventId, photoIds) => http(`/api/pic/events/${eventId}/photos/delete`, { method: 'POST', body: { photoIds } }).then(r => r.data),
   imageUrl: (eventId, photoId, thumb) => `${CONFIG.API_BASE}/api/pic/events/${eventId}/photos/${photoId}${thumb ? '?thumb=1' : ''}`,
-  zipUrl: eventId => `${CONFIG.API_BASE}/api/pic/events/${eventId}/zip`,
+  /** ids 를 주면 고른 사진만 ZIP */
+  zipUrl: (eventId, ids) => `${CONFIG.API_BASE}/api/pic/events/${eventId}/zip${ids && ids.length ? '?ids=' + ids.join(',') : ''}`,
   chat: (eventId, message) => http(`/api/pic/events/${eventId}/chat`, { method: 'POST', body: { message } }).then(r => r.data),
 };
 
@@ -128,4 +129,25 @@ async function shrinkImage(file, maxSide = 2560, quality = 0.85) {
 const NameCheckApi = {
   /** → { verdict: 'OK'|'BLOCK'|'CHECK', stage: 'RULE'|'AI'|'LIMIT', message, suggestion } */
   check: name => http('/api/public/name-check', { method: 'POST', body: { name } }).then(r => r.data),
+};
+
+/* ---------- 감사 문자 (관리자) ----------
+   보낼 수 있는 하객 = 카카오·네이버 간편 로그인으로 QR 접수 + 감사 문자 동의 + 연락처 */
+const ThanksApi = {
+  overview: eventId => http(`/api/admin/events/${eventId}/thanks`).then(r => r.data),
+  /** body: { guestIds, text, scheduledAt('2026-12-13T10:00' 또는 null) } */
+  send: (eventId, body) => http(`/api/admin/events/${eventId}/thanks/send`, { method: 'POST', body }).then(r => r.data),
+  history: eventId => http(`/api/admin/events/${eventId}/thanks/history`).then(r => r.data),
+  cancel: (eventId, msgIds) => http(`/api/admin/events/${eventId}/thanks/cancel`, { method: 'POST', body: { msgIds } }).then(r => r.data),
+  polish: (eventId, text, tone) => http(`/api/admin/events/${eventId}/thanks/polish`, { method: 'POST', body: { text, tone } }).then(r => r.data),
+  setPhotoPublic: (eventId, enabled) => http(`/api/admin/events/${eventId}/thanks/photo-public`, { method: 'POST', body: { enabled } }).then(r => r.data),
+};
+
+/* ---------- 감사 카드 (하객 · 로그인 없음) ---------- */
+const ThanksCardApi = {
+  get: token => http(`/api/public/thanks/${encodeURIComponent(token)}`).then(r => r.data),
+  photos: token => http(`/api/public/thanks/${encodeURIComponent(token)}/photos`).then(r => r.data),
+  imageUrl: (token, photoId, thumb) => `${CONFIG.API_BASE}/api/public/thanks/${encodeURIComponent(token)}/photos/${photoId}${thumb ? '?thumb=1' : ''}`,
+  /** ids 를 주면 고른 사진만 ZIP */
+  zipUrl: (token, ids) => `${CONFIG.API_BASE}/api/public/thanks/${encodeURIComponent(token)}/zip${ids && ids.length ? '?ids=' + ids.join(',') : ''}`,
 };

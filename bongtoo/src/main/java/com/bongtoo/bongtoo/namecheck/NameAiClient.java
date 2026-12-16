@@ -84,6 +84,16 @@ public class NameAiClient {
         }
     }
 
+    /** 아무 질문이나 한 번 묻고 답 글자만 받기 (감사 문자 다듬기에서 씀). 실패하면 null */
+    public String complete(String prompt) {
+        if (!enabled()) return null;
+        try {
+            return "openai".equals(provider) ? callOpenAi(prompt) : callGemini(prompt);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private String callGemini(String prompt) {
         String url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
         HttpHeaders h = new HttpHeaders();
